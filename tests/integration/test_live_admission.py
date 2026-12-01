@@ -253,3 +253,150 @@ def test_paid_endpoint_requires_csrf_and_explicit_confirmation(live_case) -> Non
     )
     policy.refresh_from_db()
     assert policy.consumed == 1
+
+
+def test_dispatched_crash_recovery_never_resends_after_restart(live_case, settings):
+    from tests.integration.test_worker_recovery import worker
+
+    _, member, document, policy = live_case
+    attempt = admit(member, document.id, confirmation(document)["token"], True)
+    LiveAttempt.objects.filter(pk=attempt.pk).update(
+        status="submitted", submitted_at=timezone.now() - timedelta(seconds=46)
+    )
+    result = worker(
+        settings, "from extraction.live import process_live_once; assert process_live_once()"
+    )
+    assert result.returncode == 0, result.stderr.decode()
+    attempt.refresh_from_db()
+    policy.refresh_from_db()
+    assert attempt.status == "unknown" and attempt.error_code == "dispatch_outcome_indeterminate"
+    assert attempt.run_id is None and policy.consumed == 1 and policy.active_attempt == attempt.id
+    result = worker(
+        settings, "from extraction.live import process_live_once; assert not process_live_once()"
+    )
+    assert result.returncode == 0
+    with pytest.raises(ReplayConflict, match="in_flight_or_uncertain"):
+        admit(member, document.id, confirmation(document)["token"], True)
+
+
+def test_revoked_reviewer_cancels_before_dispatch(live_case):
+    _, member, document, policy = live_case
+    attempt = admit(member, document.id, confirmation(document)["token"], True)
+    member.role = "viewer"
+    member.save()
+    assert process_live_once()
+    attempt.refresh_from_db()
+    policy.refresh_from_db()
+    assert attempt.status == "cancelled" and policy.consumed == 1
+    assert policy.active_attempt is None
+
+
+def test_independent_process_admission_consumes_once(live_case, settings):
+    import subprocess
+    import sys
+
+    from tests.integration.test_worker_recovery import worker_env
+    from tests.support import ROOT
+
+    _, member, document, policy = live_case
+    token = confirmation(document)["token"]
+    code = (
+        "import django; django.setup(); "
+        "from accounts.models import Membership; from extraction.live import admit; "
+        f"member = Membership.objects.get(pk={member.pk}); "
+        f"attempt = admit(member, {str(document.id)!r}, {token!r}, True); print(attempt.id)"
+    )
+    processes = [
+        subprocess.Popen(
+            [sys.executable, "-c", code],
+            env=worker_env(settings),
+            cwd=ROOT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        for _ in range(2)
+    ]
+    try:
+        outputs = [process.communicate(timeout=15) for process in processes]
+        assert all(process.returncode == 0 for process in processes)
+        assert outputs[0][0] == outputs[1][0]
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+    policy.refresh_from_db()
+    assert policy.consumed == 1 and LiveAttempt.objects.count() == 1
+
+
+def test_killed_mock_dispatch_is_indeterminate_without_resend(live_case, settings, tmp_path):
+    import subprocess
+    import sys
+    import time
+
+    from tests.integration.test_worker_recovery import worker, worker_env
+    from tests.support import ROOT
+
+    _, member, document, policy = live_case
+    attempt = admit(member, document.id, confirmation(document)["token"], True)
+    marker = tmp_path / "mock-dispatched"
+    code = """import django; django.setup()
+import asyncio
+from pathlib import Path
+import extraction.live as live
+async def blocked_transport(*args):
+    Path(MARKER).touch()
+    await asyncio.sleep(60)
+live.request_once = blocked_transport
+live.process_live_once()
+""".replace("MARKER", repr(str(marker)))
+    env = {**worker_env(settings), KEY_ENV: "synthetic-key"}
+    process = subprocess.Popen(
+        [sys.executable, "-c", code],
+        env=env,
+        cwd=ROOT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert marker.exists() and process.poll() is None
+        attempt.refresh_from_db()
+        assert attempt.status == "submitted" and attempt.submitted_at is not None
+    finally:
+        process.kill()
+        process.wait(timeout=5)
+    recovery = worker(
+        settings,
+        """
+from datetime import timedelta
+from unittest.mock import patch
+from django.utils import timezone
+from extraction.live import process_live_once
+future = timezone.now() + timedelta(seconds=46)
+with patch('extraction.live.timezone.now', return_value=future):
+    assert process_live_once()
+""",
+    )
+    assert recovery.returncode == 0, recovery.stderr.decode()
+    attempt.refresh_from_db()
+    policy.refresh_from_db()
+    assert attempt.status == "unknown" and attempt.run_id is None
+    assert policy.consumed == 1 and policy.active_attempt == attempt.id
+    assert not process_live_once()
+
+
+def test_foreign_live_attempt_and_confirmation_denied(live_case):
+    from accounts.models import Membership, Workspace
+
+    client, member, document, _ = live_case
+    attempt = admit(member, document.id, confirmation(document)["token"], True)
+    foreign = Workspace.objects.create(name="Foreign live workspace")
+    Membership.objects.create(workspace=foreign, user=member.user, role="reviewer")
+    session = client.session
+    session["workspace_id"] = str(foreign.id)
+    session.save()
+    assert client.get(f"/live-attempts/{attempt.id}").status_code == 404
+    assert client.get(f"/documents/{document.id}/live-confirm").status_code == 404

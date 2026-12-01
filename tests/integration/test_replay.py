@@ -13,7 +13,8 @@ from accounts.models import Membership, Workspace
 from documents.services import process_one_job, upload_document
 from extraction.api import preview_context
 from extraction.config import DEFAULT_PROMPT, digest, executable_config, replay_config
-from extraction.models import ExtractionConfig, ExtractionRun, FieldCandidate
+from extraction.jobs import process_extraction_once
+from extraction.models import ExtractionConfig, ExtractionJob, ExtractionRun, FieldCandidate
 from extraction.providers import build_request, request_hash
 from extraction.replay import ReplayProvider
 from extraction.services import ReplayConflict, create_draft, run_replay
@@ -55,8 +56,10 @@ def test_replay_preview_and_explicit_draft(context) -> None:
     client, membership = context
     document = source(membership)
     response = post(client, f"/documents/{document.id}/extractions", mode="replay")
-    assert response.status_code == 201
-    run = ExtractionRun.objects.get(pk=response.json()["id"])
+    assert response.status_code == 202
+    assert not ExtractionRun.objects.exists()
+    assert process_extraction_once()
+    run = ExtractionJob.objects.get(pk=response.json()["job_id"]).run
     assert not ReviewDraft.objects.exists()
     assert run.field_flags["registration_id"] == ["missing"]
     assert run.field_flags["contact_email"] == ["quote_missing"]

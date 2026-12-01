@@ -3,7 +3,7 @@ import json
 import pytest
 from playwright.sync_api import expect
 
-from tests.e2e.test_review_flow import fill_replay_decisions, upload_source
+from tests.e2e.test_review_flow import fill_replay_decisions, run_browser_replay, upload_source
 from tests.support import ROOT
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
 def open_replay(page, live_server, browser_seed):
     upload_source(page, live_server, browser_seed)
-    page.get_by_role("button", name="Run synthetic replay").click()
+    run_browser_replay(page, browser_seed)
     page.get_by_role("button", name="Create initial draft from this run").click()
 
 
@@ -73,7 +73,7 @@ def test_evidence_keyboard_manual_span_and_explicit_run_selection(
     page.get_by_role("button", name="Save partial draft", exact=True).click()
     expect(page.locator("#save-status")).to_contain_text("Saved revision")
     page.get_by_role("link", name="Inspect immutable source").click()
-    page.get_by_role("button", name="Run synthetic replay").click()
+    run_browser_replay(page, browser_seed)
     expect(page.get_by_role("link", name="Open existing draft")).to_be_visible()
     page.get_by_role("button", name="Select this run and start a new draft").click()
     assert page.url != old_url
@@ -118,7 +118,7 @@ def test_contradictory_terms_missing_id_and_hostile_source(
 ):
     page = review_page
     upload_source(page, live_server, browser_seed, contradictory_source)
-    page.get_by_role("button", name="Run synthetic replay").click()
+    run_browser_replay(page, browser_seed)
     page.get_by_role("button", name="Create initial draft from this run").click()
     stale = page.context.new_page()
     stale.goto(page.url)

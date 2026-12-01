@@ -49,10 +49,32 @@ def upload_source(page, live_server, browser_seed, source_path=None):
     expect(page.get_by_text("Parse status:", exact=False)).to_contain_text("succeeded")
 
 
+def run_browser_replay(page, browser_seed):
+    page.get_by_role("button", name="Run synthetic replay").click()
+    expect(page.get_by_text("replay job — queued", exact=False)).to_be_visible()
+    if "FORMREVIEW_TEST_REPLAY_PATH" in browser_seed:
+        code = """import django; django.setup()
+import json, os
+from pathlib import Path
+from extraction.replay import ReplayProvider
+from extraction.jobs import process_extraction_once
+output = Path(os.environ['FORMREVIEW_TEST_REPLAY_PATH']).read_text()
+ReplayProvider.extract = lambda self, request: ('synthetic-browser-mock', output)
+assert process_extraction_once()
+"""
+        command = [sys.executable, "-c", code]
+    else:
+        command = [sys.executable, "manage.py", "process_jobs", "--once"]
+    result = subprocess.run(command, cwd=ROOT, env=browser_seed, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stderr.decode()
+    page.reload()
+    page.get_by_role("link", name="Open result", exact=True).first.click()
+
+
 def test_replay_human_edit_approve_export(browser_seed, live_server, review_page) -> None:
     page = review_page
     upload_source(page, live_server, browser_seed)
-    page.get_by_role("button", name="Run synthetic replay").click()
+    run_browser_replay(page, browser_seed)
     expect(page.get_by_text("Manual review flags: quote_missing", exact=True)).to_be_visible()
     page.get_by_role("button", name="Create initial draft from this run").click()
     expect(page.get_by_role("heading", name="Review all five fields")).to_be_visible()

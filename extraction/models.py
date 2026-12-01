@@ -41,7 +41,7 @@ class ExtractionRun(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(mode__in=["replay", "live"]), name="extraction_mode"
+                condition=models.Q(mode__in=["replay", "live", "baseline"]), name="extraction_mode"
             ),
             models.CheckConstraint(
                 condition=models.Q(status__in=["validated", "invalid_output", "failed"]),
@@ -135,4 +135,35 @@ class LiveAttempt(models.Model):
                 ),
                 name="valid_live_attempt_status",
             )
+        ]
+
+
+class ExtractionJob(models.Model):
+    """Immutable input binding; attempts is the monotonic lease generation."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    text_version = models.ForeignKey(TextVersion, on_delete=models.PROTECT)
+    config = models.ForeignKey(ExtractionConfig, on_delete=models.PROTECT)
+    mode = models.CharField(max_length=10)
+    request_hash = models.CharField(max_length=64)
+    status = models.CharField(max_length=10, default="queued")
+    attempts = models.PositiveSmallIntegerField(default=0)
+    lease_token = models.UUIDField(null=True)
+    lease_until = models.DateTimeField(null=True)
+    heartbeat_at = models.DateTimeField(null=True)
+    error_code = models.CharField(max_length=40, blank=True)
+    run = models.OneToOneField(ExtractionRun, null=True, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["status", "lease_until"])]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(attempts__lte=2), name="local_attempt_limit"),
+            models.CheckConstraint(
+                condition=models.Q(mode__in=["replay", "baseline"]), name="local_job_mode"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["queued", "running", "succeeded", "failed"]),
+                name="local_job_status",
+            ),
         ]

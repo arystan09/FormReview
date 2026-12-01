@@ -1,7 +1,7 @@
 {% extends "documents/base.html" %}{% block content %}
 <link rel="stylesheet" href="/static/reviews/review.css">
 <h1>Review all five fields</h1>
-<p>Mode: <strong>{{ draft.mode }}</strong>. {% if draft.mode == 'replay' %}Synthetic replay, not a live model result.{% elif draft.mode == 'manual' %}Manual-only fallback; no model result.{% else %}Live model suggestions require your confirmation.{% endif %}</p>
+<p>Mode: <strong>{{ draft.mode }}</strong>. {% if draft.mode == 'replay' %}Synthetic replay, not a live model result.{% elif draft.mode == 'manual' %}Manual-only fallback; no model result.{% elif draft.mode == 'baseline' or run.mode == 'baseline' %}Regex baseline; no model call.{% else %}Live model suggestions require your confirmation.{% endif %}</p>
 <p>Revision <span id="revision">{{ draft.revision }}</span> · status {{ draft.status }}. <a href="/documents/{{ draft.document_id }}">Inspect immutable source</a>{% if draft.run_id %} · <a href="/extractions/{{ draft.run_id }}">Inspect candidate evidence</a> · config <code>{{ draft.run.config_hash }}</code>{% endif %}</p>
 <p>Quote membership is not semantic truth. IDs are not government-verified; country is source text. Every field needs your explicit decision. Manual corrections remain separate from model suggestions.</p>
 {% if draft.status != 'active' %}<p role="status">This draft is read-only. Its decisions and source binding remain preserved.</p>{% if active_draft %}<a href="/drafts/{{ active_draft.id }}">Open active draft</a>{% endif %}{% endif %}

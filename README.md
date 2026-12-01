@@ -1,12 +1,12 @@
 # FormReview
 
-Stage 6 of exactly **10 mandatory stages** adds evidence-focused human review,
-partial saves and explicit revision-conflict handling alongside the grouped offline benchmark.
+Stage 7 of exactly **10 mandatory stages** adds durable local extraction, expiring
+worker leases, paid-dispatch recovery and authority-boundary checks.
 The existing stage-4 product provides human decisions, atomic approval,
 immutable records/exports and an explicitly enabled live adapter. The keyless
 replay workflow is available locally. Full stage-4 acceptance still requires an
 actual authorized live extraction; replay and mocked transport are not live evidence.
-Paid mode defaults disabled. Stages 7–10 are not implemented. The offline labelled-line baseline is separate
+Paid mode defaults disabled. Stages 8–10 are not implemented. The offline labelled-line baseline is separate
 from replay and live inference.
 
 ## Evidence review
@@ -40,7 +40,8 @@ remain scheduled/unattempted in replay. These counts are not live model accuracy
 
 Use the local setup below, sign in as a reviewer and select your workspace. Upload
 `datasets/dev/01_complete.txt`, let `process_jobs` parse it, then open its source
-page and click **Run synthetic replay**. The preview shows:
+page and click **Run synthetic replay**. Keep the worker running, refresh the source
+page and choose **Open result** when the job finishes. The preview shows:
 
 - supplier_name: an exact server-highlighted source quote;
 - registration_id: deliberately missing in the synthetic output;
@@ -69,7 +70,9 @@ prompt constant is used only when creating a config; requests use the persisted
 config contents and verify its hash/schema/version compatibility.
 
 POST `/documents/{id}/extractions` requires a reviewer session, CSRF and form field
-`mode=replay`. GET `/api/v1/extractions/{id}` exposes owned candidates/flags;
+`mode=replay`. It now returns HTTP 202 with `job_id`, `status` and `source_url`,
+rather than the earlier synchronous 201 run result. The HTML form redirects to
+the source page, which shows job status and its result link. GET `/api/v1/extractions/{id}` exposes owned candidates/flags;
 GET `/extractions/{id}` shows the source/field preview. POST
 `/documents/{id}/drafts` requires `run_id` and `expected_revision=0` for initial
 creation. Existing drafts require their exact revision and same run for an
@@ -303,3 +306,39 @@ path as replay, and only the human endpoint can approve. A required live smoke
 must record an attributable synthetic attempt/config/run before claiming stage-4
 acceptance. `FORMREVIEW_PUBLIC_DEMO=1` blocks domain writes and live admission;
 public-demo deployments must contain no key and are not deployed by this project.
+
+
+## Recovery and boundaries (stage 7)
+
+See [recovery ADR and threat model](docs/recovery-security.md). Parsing and local
+replay/baseline jobs have renewable 30-second leases and at most two attempts.
+Only the current unexpired token/generation may publish; workers never create or
+approve review drafts. Keep `process_jobs` running to reclaim expired work.
+No extra queue service is needed. Readiness checks database/schema availability,
+not the presence of a running worker.
+
+```sh
+uv sync --frozen --all-groups
+uv run python manage.py migrate
+uv run python manage.py process_jobs
+# Separate terminal, after normal login/bootstrap and upload:
+uv run python manage.py runserver 127.0.0.1:8000
+# Optional local owner/operator baseline job, with actual owned IDs:
+uv run python manage.py queue_extraction --membership MEMBERSHIP_ID --document DOCUMENT_UUID --mode baseline
+# Always inspect dry-run first; referenced originals are never cleanup candidates:
+uv run python manage.py cleanup_artifacts
+```
+
+Cleanup's optional `--apply` removes only unreferenced canonical UUID files older
+than 24 hours, under a database lock shared with upload publication. It skips
+symlinks and never deletes source/config/approval evidence from the database.
+Back up private storage and the database together. Stop old workers before schema
+upgrade; existing IDs, source versions, runs, drafts and receipts are preserved.
+Legacy parser jobs that already used three attempts are retained but cannot retry.
+
+Submitted paid attempts older than 45 seconds become `unknown` (indeterminate)
+when the worker next checks them. The consumed attempt and global slot remain;
+there is no send/retry path from this state. Owner reconciliation is still required,
+followed by a new confirmation for any new paid request. No real paid verification
+was performed for stage 7. Linux resource enforcement, Docker and remote CI are
+separate verification gates; macOS checks do not prove the Linux memory ceiling.

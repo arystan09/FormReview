@@ -7,7 +7,8 @@ stage 3; the full MVP is due after stage 4. Stage 2 adds owned uploads and immut
 review preview. Stage 4 adds guarded live admission and human review/approval.
 Stage 5 adds the grouped public synthetic dataset and offline baseline/replay scoring.
 Stage 6 adds side-by-side evidence review, partial saves and explicit draft selection.
-Stages 7–10 are not implemented here. Actual paid verification remains a required
+Stage 7 adds bounded lease recovery, dispatch uncertainty and authority-boundary checks.
+Stages 8–10 are not implemented here. Actual paid verification remains a required
 gate until owner credentials and explicit spending authorization are supplied.
 No approved design/roadmap files were supplied at initialization. Do not invent
 implementation history or fill in a replacement roadmap. Obtain the approved
@@ -60,7 +61,7 @@ Use focused typed modules. Verification: `make install`, `make check`,
 `uv run pytest --collect-only`, `uv run python manage.py help`,
 `make container-check`. Missing Docker or remote CI is a pending gate, never a pass.
 Stop after reporting acceptance evidence and suggesting the intended commit:
-`improve evidence review and preserve draft conflicts`.
+`handle extraction failures and protect review boundaries`.
 
 Stage 2 checks additionally require PostgreSQL 18 with UTF-8 encoding:
 `make integration`. Tests create/drop a dedicated test database; never point them
@@ -117,3 +118,15 @@ retain local text; comparison/reconciliation is explicit, without auto-merge or
 last-write-wins. No localStorage of private review data.
 Read docs/review-ux.md. Verify full checks, `uv run pytest -m e2e` and
 `uv run pytest tests/integration/test_review_conflicts.py`. No later-stage work.
+
+
+Stage 7: read docs/recovery-security.md. Parser and replay/baseline jobs use 30s
+leases, 5s heartbeats (bounded to 60s), token/generation fencing and at most two
+attempts. No stale publication, draft creation or approval by workers. Replay HTTP
+queues work and returns 202; source status/result links replace synchronous preview.
+Paid submitted attempts expire to unknown after 45s, retain the slot/consumption,
+and never resend automatically. Cleanup defaults to dry-run and locks against uploads;
+never remove referenced source/config/approval evidence. Verify worker recovery,
+live admission and access integration tests, full prior checks and real browser
+workflow. Resource probes use real subprocesses; macOS skips Linux RLIMIT_AS proof.
+No paid calls or later-stage work authorized by these checks.

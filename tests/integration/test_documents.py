@@ -261,8 +261,9 @@ def test_unsupported_extension_does_not_enqueue(context, tmp_path) -> None:
 def test_exhausted_lease_fails_safely(context) -> None:
     _, membership = context
     document = upload_document(membership, "crashed.txt", io.BytesIO(b"Synthetic source"))
+    Job.objects.filter(document=document).update(status="running", attempts=1)
     Job.objects.filter(document=document).update(
-        status="running", attempts=3, lease_until=timezone.now() - timedelta(seconds=1)
+        status="running", attempts=2, lease_until=timezone.now() - timedelta(seconds=1)
     )
     assert process_one_job()
     job = Job.objects.get(document=document)

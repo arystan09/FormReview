@@ -80,4 +80,7 @@ def contradictory_source(browser_seed, tmp_path, monkeypatch):
         "extract",
         lambda self, request: ("synthetic-stage6-browser", json.dumps(output)),
     )
+    output_path = tmp_path / "synthetic-replay.json"
+    output_path.write_text(json.dumps(output), encoding="utf-8")
+    browser_seed["FORMREVIEW_TEST_REPLAY_PATH"] = str(output_path)
     return source

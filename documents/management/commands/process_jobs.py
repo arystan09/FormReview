@@ -4,11 +4,12 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import DatabaseError, close_old_connections
 
 from documents.services import process_one_job
+from extraction.jobs import process_extraction_once
 from extraction.live import process_live_once
 
 
 class Command(BaseCommand):
-    help = "Process queued parsing and confirmed live attempts outside HTTP. --once drains work."
+    help = "Process queued parsing and extractions outside HTTP. --once drains work."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--once", action="store_true")
@@ -18,6 +19,7 @@ class Command(BaseCommand):
             close_old_connections()
             try:
                 processed = process_one_job()
+                processed = process_extraction_once() or processed
                 processed = process_live_once() or processed
             except DatabaseError:
                 raise CommandError(

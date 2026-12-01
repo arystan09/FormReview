@@ -5,7 +5,7 @@ from accounts.models import Membership
 
 
 def active_membership(request: HttpRequest, *, reviewer: bool = False) -> Membership:
-    if not request.user.is_authenticated:
+    if not request.user.is_authenticated or not request.user.is_active:
         raise PermissionDenied("Sign in required.")
     workspace_id = request.session.get("workspace_id")
     if not isinstance(workspace_id, str):

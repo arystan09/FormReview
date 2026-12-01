@@ -141,11 +141,34 @@ def process_live_once() -> bool:
         if policy is None or policy.active_attempt is None:
             return False
         attempt = LiveAttempt.objects.select_for_update().get(pk=policy.active_attempt)
+        if (
+            attempt.status == "submitted"
+            and attempt.submitted_at is not None
+            and attempt.submitted_at <= timezone.now() - timedelta(seconds=45)
+        ):
+            attempt.status = "unknown"
+            attempt.error_code = "dispatch_outcome_indeterminate"
+            attempt.finished_at = timezone.now()
+            attempt.save()
+            # Keep the admission slot and consumed allowance. Only owner reconciliation
+            # can release it; another request requires a new explicit confirmation.
+            return True
         if attempt.status != "queued":
             return False
+        reviewer = (
+            Membership.objects.select_for_update()
+            .filter(
+                user_id=attempt.requested_by_id,
+                workspace_id=attempt.text_version.document.workspace_id,
+                role="reviewer",
+                user__is_active=True,
+            )
+            .first()
+        )
         key = os.environ.get(KEY_ENV, "")
         if (
             settings.PUBLIC_DEMO
+            or reviewer is None
             or not policy.enabled
             or not key
             or key_fingerprint(key) != policy.key_fingerprint

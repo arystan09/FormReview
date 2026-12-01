@@ -1,5 +1,5 @@
 import uuid
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
@@ -30,8 +30,8 @@ class SourceSpan(BaseModel):
 class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     action: Literal["accept", "edit", "missing", "unresolved"]
-    candidate_id: StrictInt | None
-    value: StrictStr | StrictInt | None
+    candidate_id: Annotated[StrictInt, Field(ge=1, le=9223372036854775807)] | None
+    value: Annotated[StrictStr, Field(max_length=256)] | StrictInt | None
     reason: str = Field(max_length=1000)
     provenance: str = Field(max_length=500)
     source_span: SourceSpan | None = None

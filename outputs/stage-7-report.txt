@@ -1,0 +1,148 @@
+FormReview — stage 7 of exactly 10 — 2026-12-01
+
+Scope and changes
+-----------------
+Implemented stage 7 only. Git was clean at initial inspection. ScopeCheck and
+ImportLedger were not edited. No commit, push, deployment, paid request or billable
+provisioning. No approved design/roadmap files were present; no replacement history
+or roadmap was invented. Stages 8–10 remain unimplemented.
+
+- documents/leases.py and documents/services.py: bounded renewable leases,
+  parser heartbeat, maximum two attempts, unexpired-token publication check and
+  upload authority recheck. Legacy attempt counts are retained, never retried past 2.
+- extraction/jobs.py/models.py and migrations: durable replay/baseline jobs with
+  immutable text/config/request binding, token/generation fencing, atomic current
+  output publication and retained terminal state. No worker draft/approval creation.
+- extraction/api.py and source template: replay POST is asynchronous HTTP 202,
+  returning job_id/status/source_url; HTML redirects to source status/result links.
+  Existing run/draft/record IDs remain valid. This replaces synchronous HTTP 201.
+- extraction/live.py: persisted submitted phase remains before transport; stale
+  submitted work becomes unknown/indeterminate after 45s on the next sweep, retains
+  consumed allowance and active slot, and cannot resend. Reviewer revocation is
+  rechecked before dispatch. Late recovery-state output is not published.
+- cleanup_artifacts: dry-run by default, age/reference/UUID/symlink safeguards and
+  advisory locking against concurrent upload publication. No DB evidence deletion.
+- queue_extraction: local reviewer/owned-source baseline or replay admission only.
+- reviews/services.py: bounds on partial decision values and candidate IDs.
+  Existing revision, provenance, five-decision and atomic human approval contracts
+  remain in place. UI explicitly distinguishes regex/replay/live/manual modes.
+- tests/integration/test_worker_recovery.py, test_access.py,
+  test_parser_resources.py and extended live/browser/upgrade tests; CI help checks.
+- docs/recovery-security.md, README.md, AGENTS.md: recovery ADR, threat model,
+  migration/API changes, usage and explicit limitations. Exactly ten stages retained.
+
+Prerequisites and running
+-------------------------
+Python 3.12, uv, PostgreSQL 18 with UTF-8 and configured POSTGRES_* environment.
+Use a local development DB. Tests require CREATEDB for dedicated disposable DBs;
+never point them at production. Use the README for bootstrap/login/private storage.
+Stop old workers before applying migrations. Guard migrations are irreversible;
+back up DB/private storage together before upgrade.
+
+From the FormReview project directory:
+  uv sync --frozen --all-groups
+  uv run python manage.py migrate
+  uv run python manage.py bootstrap_workspace --username REVIEWER --workspace WORKSPACE
+  uv run python manage.py process_jobs
+In a separate terminal with the same environment:
+  uv run python manage.py runserver 127.0.0.1:8000
+
+Sign in, select your workspace, upload datasets/dev/01_complete.txt. Let the worker
+parse it. Choose Run synthetic replay, refresh, then Open result. Review/correct
+and explicitly confirm approval as before. No key is required. Existing failed or
+indeterminate extraction never replaces an open review; manual-only fallback is
+clearly separate from model success.
+
+Optional local operator commands (substitute real owned IDs):
+  uv run python manage.py queue_extraction --membership MEMBERSHIP_ID --document DOCUMENT_UUID --mode baseline
+  uv run python manage.py cleanup_artifacts
+Cleanup above is dry-run. Inspect before deliberately using --apply; the task did
+not run cleanup against actual user artifacts. Cleanup deletion tests use temp files.
+
+This environment's existing development PostgreSQL 18.7 cluster was started for
+verification and stopped afterward, restoring its initial state. Its temporary socket
+directory had disappeared; it was recreated. To reuse that private local installation:
+  export PATH="$PWD/work/bootstrap/bin:$PATH"
+  export UV_CACHE_DIR="$PWD/work/uv-cache"
+  export POSTGRES_HOST="$(cat work/pg-socket-path)" POSTGRES_PORT=55432 POSTGRES_DB=formreview_utf8
+  mkdir -m 700 -p "$POSTGRES_HOST"
+  work/pg/bin/pg_ctl -D work/pg-data -l "$PWD/work/pg-server.log" -o "-h '' -k '$POSTGRES_HOST' -p 55432" start
+For browser checks additionally:
+  export PLAYWRIGHT_BROWSERS_PATH="$PWD/work/playwright-browsers"
+
+Checks actually run
+-------------------
+PASS make install / uv sync --frozen --all-groups (44 frozen packages checked).
+PASS make check: Django system check, Ruff, formatting, strict mypy (74 modules),
+     148 unit tests. Final lint/format/mypy repeated after last edits: pass.
+PASS make integration: migrations, makemigrations --check --dry-run (no changes),
+     full PostgreSQL regression and process_jobs --help. Before final added coverage,
+     this reported 89 passed, 1 Linux-only skip.
+PASS final uv run pytest: 243 passed, 1 skipped, 44.67 seconds (all categories).
+PASS uv run pytest --collect-only: 244 strictly categorized tests.
+PASS uv run pytest tests/integration/test_worker_recovery.py tests/integration/test_live_admission.py tests/integration/test_access.py:
+     27 passed, including independent process admission, replay heartbeat/kill/reclaim,
+     mocked dispatch kill/restart, stale generations and foreign record/export denial.
+PASS uv run playwright install chromium; real Chromium available.
+PASS uv run pytest -m e2e: 5 passed over real HTTP and worker subprocesses.
+PASS uv run python scripts/demo_smoke.py: 2 passed (replay/manual browser smoke).
+PASS manage.py help, configure_live --help, cleanup_artifacts --help,
+     queue_extraction --help, evaluate --help and process_jobs --help.
+PASS dev baseline evaluation -> work/stage7-dev-baseline.json (30 scheduled/30 complete).
+PASS dev replay evaluation -> work/stage7-dev-replay.json (30 scheduled/12 complete;
+     18 uncovered cases remain scheduled/unattempted).
+PASS test manifest --validate-only; no test-split model outputs generated or tuned.
+PASS uv run python -m scripts.build_dataset; git diff --exit-code -- datasets extraction/fixtures
+     confirms deterministic rebuild and unchanged dataset/frozen fixture bytes.
+PASS git diff --check.
+
+Failures encountered and resolved: the initial regression fixture jumped directly
+from generation 0 to 2; it now advances through both generations. The historical
+upgrade fixture used a current model column against the old schema; it now seeds
+using actual historical migration-state models and still proves old IDs/decisions/
+receipts/snapshot hashes survive. Both pass in the final suite. Running the dataset
+builder as a script path failed its package import; the correct module invocation
+above passed. No failing test was disabled to obtain a pass.
+
+Unavailable/pending:
+- make container-check failed to start: docker executable is absent. Compose config,
+  image build, real image HTTP health/non-root and Compose worker memory proof remain
+  pending. Not counted as passes.
+- tests/integration/test_parser_resources.py Linux RLIMIT_AS test is explicitly
+  skipped on macOS. Real blocked subprocess timeout handling passed with an injected
+  short deadline and verified production timeout setting of 10 seconds. This does
+  not prove the Linux 512 MiB limit; CI includes the real Linux probe.
+- Remote CI was configured but not run (no push). No claim of remote CI success.
+- Actual paid extraction remains pending owner access and explicit spending approval,
+  as required since stage 4. No owner key was supplied or used. No paid benchmark.
+
+Acceptance evidence
+-------------------
+Covered failures do not mutate review/approval: worker recovery, hostile-output and
+prior approval/conflict tests pass. Workers publish suggestions only; real browser
+approval still requires explicit human endpoint interaction.
+Old lease cannot publish: expiry, replaced token/generation, exhausted attempts and
+atomic run binding tests pass; killed replay is recovered in an independent process.
+No duplicate automatic paid call: dispatch is durably observable before a killed
+mock worker; restart yields unknown, retains slot/consumption and never resends.
+Independent-process same-nonce admission consumes exactly one attempt. SDK transport
+mocks continue to verify retry/timeout/refusal/truncation/malformed output behavior.
+Foreign access denied: session workspace, source/run/draft references, approved record
+and export, live attempt/confirmation, CSRF, absent raw-download/admin routes tested.
+Safety limitations are documented: Python audit hooks are not a universal OS sandbox,
+no universal PDF/injection safety or remote exactly-once guarantee is claimed.
+
+All available-platform software checks pass. Full acceptance remains qualified by
+Linux/container/remote-CI gates; overall stage-4 live acceptance is still pending.
+Synthetic replay is authored output, regex baseline is deterministic text matching,
+and provider transport tests are mocks. None are actual live model evidence or an
+accuracy/generalization claim. Dataset human label review remains pending.
+
+Evidence logs (ignored local work files):
+  work/stage7-full-suite.txt, work/stage7-checks.txt, work/stage7-integration.txt,
+  work/stage7-targeted.txt, work/stage7-browser.txt, work/stage7-demo.txt,
+  work/stage7-collection.txt and work/stage7-*-help.txt.
+
+Suggested commit, for the user to review and make:
+  handle extraction failures and protect review boundaries
+Stop here; no stage 8 work and no commit/push performed.

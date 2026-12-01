@@ -7,9 +7,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.access import active_membership
 from documents.models import Document
+from extraction.jobs import enqueue
 from extraction.models import ExtractionRun
 from extraction.schemas import FIELD_NAMES
-from extraction.services import ReplayConflict, create_draft, run_replay
+from extraction.services import ReplayConflict, create_draft
 from reviews.models import ReviewDraft
 
 
@@ -46,21 +47,21 @@ def extract(request: HttpRequest, document_id: uuid.UUID) -> HttpResponse:
     if request.POST.get("mode") != "replay":
         return JsonResponse({"error": "explicit_replay_mode_required"}, status=400)
     try:
-        run = run_replay(membership, document_id)
+        job = enqueue(membership, document_id)
     except ReplayConflict as error:
         return JsonResponse({"error": str(error)}, status=409)
     if request.POST.get("preview") == "yes":
         response = HttpResponse(status=303)
-        response["Location"] = f"/extractions/{run.id}"
+        response["Location"] = f"/documents/{document_id}"
         return response
     return JsonResponse(
         {
-            "id": str(run.id),
-            "mode": run.mode,
-            "status": run.status,
-            "preview_url": f"/extractions/{run.id}",
+            "job_id": str(job.id),
+            "mode": job.mode,
+            "status": job.status,
+            "source_url": f"/documents/{document_id}",
         },
-        status=201,
+        status=202,
     )
 
 

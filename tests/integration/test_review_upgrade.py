@@ -36,7 +36,15 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from accounts.models import Workspace, Membership
-from documents.services import upload_document, process_one_job
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from documents.storage import store_original, artifact_path
+from documents.parser import parse_original, NORMALIZATION_VERSION
+old_apps = MigrationExecutor(connection).loader.project_state(
+    [("reviews", "0004_approval_guards")]).apps
+Document = old_apps.get_model("documents", "Document")
+TextVersion = old_apps.get_model("documents", "TextVersion")
+Job = old_apps.get_model("documents", "Job")
 from extraction.services import run_replay, create_draft
 from extraction.config import digest
 from reviews.services import save_decisions
@@ -48,8 +56,15 @@ member = Membership.objects.create(
 items = []
 for index in range(2):
     with open("datasets/dev/01_complete.txt", "rb") as source:
-        document = upload_document(member, "synthetic.txt", source)
-    assert process_one_job()
+        document_id = uuid.uuid4()
+        raw_hash, size = store_original(source, member.workspace_id, document_id)
+    document = Document.objects.create(id=document_id, workspace_id=member.workspace_id,
+        filename="synthetic.txt", kind="txt", raw_sha256=raw_hash, byte_size=size)
+    parsed = parse_original(artifact_path(member.workspace_id, document_id), "txt", raw_hash)
+    TextVersion.objects.create(document=document, pages=parsed.pages,
+        canonical_sha256=parsed.canonical_sha256, parser_version=parsed.parser_version,
+        normalization_version=NORMALIZATION_VERSION)
+    Job.objects.create(document=document, status="succeeded", attempts=1)
     run = run_replay(member, document.id)
     draft = create_draft(member, document.id, run.id, 0)
     draft = save_decisions(member, draft.id, 1, decisions_for(draft))

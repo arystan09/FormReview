@@ -57,6 +57,18 @@ def replay_config(prompt_text: str = DEFAULT_PROMPT) -> ExtractionConfig:
 def validate_config(config: ExtractionConfig) -> None:
     if digest(executable_config(config)) != config.config_hash:
         raise ValueError("config_hash_mismatch")
+    if config.model == "labelled-lines-v1":
+        from extraction.providers.baseline import PATTERNS
+
+        if (
+            config.settings != {"patterns": PATTERNS, "flags": "IGNORECASE", "max_candidates": 2}
+            or config.schema_version != SCHEMA_VERSION
+            or config.response_schema != ExtractionOutput.model_json_schema()
+            or config.normalizer_version != NORMALIZER_VERSION
+            or config.evidence_version != EVIDENCE_VERSION
+        ):
+            raise ValueError("unsupported_baseline_config")
+        return
     if config.schema_version == LIVE_SCHEMA_VERSION:
         if (
             config.model != LIVE_MODEL
@@ -109,5 +121,18 @@ def live_config(prompt_text: str) -> ExtractionConfig:
         "normalizer_version": NORMALIZER_VERSION,
         "evidence_version": EVIDENCE_VERSION,
     }
+    config, _ = ExtractionConfig.objects.get_or_create(config_hash=digest(values), defaults=values)
+    return config
+
+
+def baseline_config() -> ExtractionConfig:
+    from extraction.providers.baseline import PATTERNS
+
+    values = executable_config(replay_config())
+    values.update(
+        model="labelled-lines-v1",
+        prompt_text="Labelled-line regex baseline; no model prompt.",
+        settings={"patterns": PATTERNS, "flags": "IGNORECASE", "max_candidates": 2},
+    )
     config, _ = ExtractionConfig.objects.get_or_create(config_hash=digest(values), defaults=values)
     return config

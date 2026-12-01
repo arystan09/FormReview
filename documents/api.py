@@ -11,7 +11,7 @@ from accounts.access import active_membership
 from documents.models import Document, TextVersion
 from documents.services import upload_document
 from documents.storage import UploadRejected
-from extraction.models import LiveAttempt
+from extraction.models import ExtractionJob, LiveAttempt
 from reviews.models import ApprovedRecord, ReviewDraft
 
 
@@ -87,6 +87,9 @@ def source(request: HttpRequest, document_id: object) -> HttpResponse:
             "can_extract": active_membership(request).role == "reviewer",
             "review_draft": ReviewDraft.objects.filter(document=document, status="active").first(),
             "approved_record": ApprovedRecord.objects.filter(document=document).first(),
+            "extraction_jobs": ExtractionJob.objects.filter(
+                text_version__document=document
+            ).order_by("-created_at"),
             "live_attempts": LiveAttempt.objects.filter(text_version__document=document).order_by(
                 "-created_at"
             ),
@@ -117,7 +120,8 @@ def readiness(request: HttpRequest) -> HttpResponse:
             cursor.execute("SHOW server_encoding")
             if cursor.fetchone() != ("UTF8",):
                 return JsonResponse({"status": "not_ready"}, status=503)
-            cursor.execute("SELECT 1 FROM documents_job LIMIT 1")
+            cursor.execute("SELECT heartbeat_at FROM documents_job LIMIT 1")
+            cursor.execute("SELECT lease_until FROM extraction_extractionjob LIMIT 1")
     except DatabaseError:
         return JsonResponse({"status": "not_ready"}, status=503)
     return JsonResponse({"status": "ready"})
