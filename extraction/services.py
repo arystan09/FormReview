@@ -1,6 +1,7 @@
 import hashlib
 import json
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from django.db import transaction
@@ -82,6 +83,12 @@ def persist_result(
     response: str,
     fixture_id: str = "",
     provider_error: str = "",
+    queue_wait_ms: float | None = None,
+    provider_duration_ms: float | None = None,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+    cached_input_tokens: int | None = None,
+    usage_cost_usd: Decimal | None = None,
 ) -> ExtractionRun:
     output: dict[str, Any] = {}
     field_flags: dict[str, list[str]] = {}
@@ -126,6 +133,12 @@ def persist_result(
         else ""
     )
     run = ExtractionRun.objects.create(
+        queue_wait_ms=queue_wait_ms,
+        provider_duration_ms=provider_duration_ms,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cached_input_tokens=cached_input_tokens,
+        usage_cost_usd=usage_cost_usd,
         text_version=text,
         config=config,
         mode=mode,
@@ -144,6 +157,12 @@ def persist_result(
         for stored_candidate in candidates:
             stored_candidate.run = run
         FieldCandidate.objects.bulk_create(candidates)
+    from operations.logging import STATUSES
+    from operations.metrics import observe
+
+    for flags in field_flags.values():
+        for flag in flags:
+            observe("evidence", mode, flag if flag in STATUSES else "other_flag", None)
     return run
 
 

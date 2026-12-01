@@ -100,6 +100,13 @@ def test_one_sdk_request_and_safe_failures(monkeypatch, caplog, outcome) -> None
                 "created_at": 0,
                 "status": "incomplete" if outcome == "truncated" else "completed",
                 "model": LIVE_MODEL,
+                "usage": {
+                    "input_tokens": 100,
+                    "output_tokens": 20,
+                    "total_tokens": 120,
+                    "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
+                    "output_tokens_details": {"reasoning_tokens": 0},
+                },
                 "output": [
                     {
                         "id": "msg_synthetic",
@@ -115,6 +122,14 @@ def test_one_sdk_request_and_safe_failures(monkeypatch, caplog, outcome) -> None
     install_transport(monkeypatch, handler)
     result = asyncio.run(request_once(body, config.settings, "SYNTHETIC_SECRET_KEY"))
     assert len(calls) == 1
+    if outcome in {"success", "refusal", "truncated", "malformed"}:
+        assert (result.input_tokens, result.output_tokens, result.cached_input_tokens) == (
+            100,
+            20,
+            0,
+        )
+    else:
+        assert result.input_tokens is None and result.output_tokens is None
     if outcome == "success":
         assert result.text == output and result.request_id == "req_synthetic"
     elif outcome == "malformed":

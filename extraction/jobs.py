@@ -1,6 +1,7 @@
 """Durable local extraction. Only the current, unexpired attempt may publish a run."""
 
 import json
+import time
 import uuid
 from datetime import timedelta
 
@@ -17,6 +18,7 @@ from extraction.providers import build_request, request_hash
 from extraction.providers.baseline import extract
 from extraction.replay import ReplayProvider
 from extraction.services import ReplayConflict, persist_result, reviewer_for_document
+from operations.metrics import failure, observe
 
 
 @transaction.atomic
@@ -63,17 +65,27 @@ def claim() -> ExtractionJob | None:
             job.lease_token = None
             job.lease_until = None
         else:
+            waiting_since = job.created_at if job.attempts == 0 else job.lease_until
+            job.queue_wait_ms = max(0, (now - (waiting_since or now)).total_seconds() * 1000)
             job.status = "running"
             job.attempts += 1
             job.lease_token = uuid.uuid4()
             job.heartbeat_at = now
             job.lease_until = now + timedelta(seconds=LEASE_SECONDS)
         job.save()
+        if job.status == "failed":
+            failure(job.mode, job.error_code)
         return job
 
 
 @transaction.atomic
-def publish(job: ExtractionJob, response: str, fixture: str = "", error: str = "") -> bool:
+def publish(
+    job: ExtractionJob,
+    response: str,
+    fixture: str = "",
+    error: str = "",
+    duration_ms: float | None = None,
+) -> bool:
     current = ExtractionJob.objects.select_for_update().get(pk=job.pk)
     if (
         current.status != "running"
@@ -91,12 +103,23 @@ def publish(job: ExtractionJob, response: str, fixture: str = "", error: str = "
         response,
         fixture,
         provider_error=error,
+        queue_wait_ms=current.queue_wait_ms,
+        provider_duration_ms=duration_ms,
     )
     current.status = "succeeded" if current.run.status == "validated" else "failed"
     current.error_code = current.run.error_code
     current.lease_token = None
     current.lease_until = None
     current.save()
+    failure(current.mode, current.error_code)
+    observe("queue", current.mode, "success", current.queue_wait_ms or 0)
+    if duration_ms is not None:
+        observe(
+            "provider",
+            current.mode,
+            "success" if current.status == "succeeded" else "error",
+            duration_ms,
+        )
     return True
 
 
@@ -109,6 +132,7 @@ def process_extraction_once() -> bool:
     assert job.lease_token is not None
     response, fixture, error = "", "", ""
     with heartbeat(ExtractionJob, job.pk, job.lease_token):
+        started = time.perf_counter()
         try:
             request = build_request(job.config, job.text_version)
             if request_hash(request) != job.request_hash:
@@ -128,5 +152,5 @@ def process_extraction_once() -> bool:
                 "config_hash_mismatch",
             }
             error = str(failure) if str(failure) in safe_errors else "local_extraction_unavailable"
-        publish(job, response, fixture, error)
+        publish(job, response, fixture, error, (time.perf_counter() - started) * 1000)
     return True

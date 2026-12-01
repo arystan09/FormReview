@@ -36,6 +36,9 @@ class TextVersion(models.Model):
 
 
 class Job(models.Model):
+    queue_wait_ms = models.FloatField(null=True)
+    parse_duration_ms = models.FloatField(null=True)
+
     class Status(models.TextChoices):
         QUEUED = "queued"
         RUNNING = "running"

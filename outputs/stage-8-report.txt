@@ -1,0 +1,204 @@
+FormReview — stage 8 of exactly 10 — 2026-12-01
+
+1. Actual implementation
+
+Stage 8 only. Initial Git status was clean. ScopeCheck and ImportLedger were not
+edited. No commit, push, deployment, paid request or hosted/billable provisioning.
+No approved design/roadmap files were supplied; no replacement history was invented.
+The prior-stage software was exercised by the full regression/browser/recovery suite.
+Actual stage-4 live acceptance remains pending; stages 9–10 are unimplemented.
+
+operations/{logging,metrics,models,usage}.py and migrations add allowlisted JSON
+operational diagnostics and durable fixed-label aggregate histograms. No text,
+email, quote, prompt, key, session, user/document/workspace labels are emitted.
+/metrics requires an active staff/operator session, returns no-store JSON and is
+blocked in public-demo mode. Unknown duration contributes an event but not a fake
+zero-duration sample. Aggregate increments serialize and rolled-back operations
+cannot leave success observations. These are best-effort aggregates, not an
+exactly-once ledger; telemetry database failure cannot retry a provider or undo an
+already committed approval.
+
+Nullable Document Job/ExtractionRun metadata records queue, parse/provider duration,
+reported token usage and usage-times-admission-price cost. Old immutable runs retain
+null measurements. Offline modes have null live usage/cost. Refusal/truncation can
+retain reported usage; timeout/crash usage is unknown. A missing cached-input price
+makes cached usage cost unknown rather than inventing a rate. Estimates, computed
+cost and bills are explicitly distinct. Run API/preview shows mode/timing/usage;
+record/export also shows draft-to-approval elapsed time including idle time.
+Review service timing is separate; elapsed review is observed once per new record,
+not again for an idempotent approval retry.
+
+evaluation/comparison.py and compare_evaluations validate same-mode/dataset/parser/
+scorer/validator/normalizer/evidence provenance, config hashes, scheduled populations
+and metric counts/denominators/rates. Primary denominators retain failed/refused/
+unattempted cases. Missing/ambiguous/malformed-present handling remain separate;
+valid evidence for a wrong entity remains wrong. Reports show model/settings/prompt
+diffs; regex baseline's prompt diff is null/not applicable. No live-versus-replay
+leaderboard. V2 comparison artifacts deliberately contain public executable config
+instructions, never operational logs or private source text.
+
+datasets/prompt-configs.v1.json freezes source-first-v1 and entity-check-v1 selected
+from dev failure semantics, each with executable replay and live-adapter variants.
+Actual request payload tests verify full prompt/model/schema propagation. Live
+variants are unexecuted. Replay outcomes cannot rank real-model prompt quality.
+Existing dataset/gold/fixture/config-v1 bytes are unchanged; test outputs were not
+executed or used for tuning. Human gold review remains pending.
+
+scripts/benchmark.py creates/drops a unique disposable PostgreSQL DB and exercises
+real local session/CSRF HTTP metadata and approval with 10 concurrent clients.
+It records workload/hardware/code/dependency hashes, sample counts/errors and p95.
+scripts/check_core_coverage.py checks true branch arcs over a fixed documented set
+of 17 core modules. No exclusion pragmas inflate coverage. All critical tests remain
+mandatory independently. pytest-cov/coverage are frozen development dependencies.
+Dockerfile includes operations; CI includes full core coverage and offline comparison.
+README, AGENTS, docs/measurements.md and docs/evaluation.md document the behavior.
+
+2. Exact prerequisites and commands
+
+Python 3.12, uv, local PostgreSQL 18/UTF-8; configure POSTGRES_* for development,
+never production. Tests/benchmark require permission to create/drop dedicated test
+DBs. Chromium is required for browser checks. Stop old workers before migrations;
+back up DB/private storage together. Existing source/run/config/record IDs persist.
+
+From the FormReview project root:
+  uv sync --frozen --all-groups
+  uv run python manage.py migrate
+  uv run python manage.py process_jobs
+In another terminal with the same environment:
+  uv run python manage.py runserver 127.0.0.1:8000
+
+The existing upload/replay/manual review workflow is unchanged apart from displayed
+measurement metadata. Use a local staff/operator account for GET /metrics. Ordinary
+reviewer/viewer membership does not grant operator access; no admin route is exposed.
+
+Offline inspection (choose unused output paths for reruns):
+  uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider baseline --output work/baseline-v2.json
+  uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider replay --config-id source-first-v1 --output work/source-first-v2.json
+  uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider replay --config-id entity-check-v1 --output work/entity-check-v2.json
+  uv run python manage.py compare_evaluations work/source-first-v2.json work/entity-check-v2.json --output work/compare-v1.json
+  uv run python scripts/benchmark.py --clients 10 --output outputs/benchmark-next.json
+  make coverage
+
+Existing private local tooling for this machine:
+  export PATH="$PWD/work/bootstrap/bin:$PATH"
+  export UV_CACHE_DIR="$PWD/work/uv-cache"
+  export POSTGRES_HOST="$(cat work/pg-socket-path)" POSTGRES_PORT=55432 POSTGRES_DB=formreview_utf8
+  export PLAYWRIGHT_BROWSERS_PATH="$PWD/work/playwright-browsers"
+  mkdir -m 700 -p "$POSTGRES_HOST"
+  work/pg/bin/pg_ctl -D work/pg-data -l "$PWD/work/pg-server.log" -o "-h '' -k '$POSTGRES_HOST' -p 55432" start
+This cluster was started for checks and stopped afterward, restoring its initial
+state. Disposable benchmark/test DBs were cleaned up. No private artifact cleanup
+was run against user files.
+
+3. Actual verification and results
+
+PASS uv sync --frozen --all-groups: 46 installed packages checked, compatible lock.
+PASS uv run python manage.py check: no issues.
+PASS uv run ruff check .; uv run ruff format --check .: 137 formatted files.
+PASS uv run mypy formreview accounts documents extraction reviews evaluation operations:
+     86 modules, no issues.
+PASS migrate; makemigrations --check --dry-run: applied nullable/aggregate migrations,
+     then no pending changes.
+PASS uv run pytest --collect-only: 299 strictly categorized tests.
+PASS exact requested command:
+     uv run pytest --cov=formreview --cov-branch --cov-report=term-missing
+     298 passed, 1 skipped. formreview alone has five covered statements and zero
+     branches; its displayed 100% is NOT a core-coverage claim.
+PASS broader full suite:
+     uv run pytest --cov=formreview --cov=accounts --cov=documents --cov=extraction --cov=reviews --cov=evaluation --cov=operations --cov-branch --cov-report=term-missing --cov-report=json:work/stage8-coverage-verified.json
+     298 passed, 1 skipped (56.14s). Includes all real PostgreSQL, independent-process
+     worker/admission, approval/access, provider-mock and five Chromium workflows.
+PASS uv run python scripts/check_core_coverage.py work/stage8-coverage-verified.json --output outputs/stage8-core-coverage-verified.json
+     294/338 true core branch arcs = 86.98%; target >=80% met. Broader coverage.py
+     display is a combined line+branch percentage; not substituted for this gate.
+PASS uv run playwright install chromium; browser runtime available.
+PASS uv run python scripts/demo_smoke.py: 2 real-browser replay/manual tests.
+PASS compare/evaluate/configure_live management command help and general help.
+PASS baseline and both frozen replay dev evaluations; repeat baseline comparison;
+     same-mode prompt comparison. Cross-mode/incompatible/forged-accounting cases
+     are rejected by tests. Zero denominator remains null.
+PASS test manifest --validate-only; deterministic python -m scripts.build_dataset;
+     git diff --exit-code for existing dev/test manifests/fixtures/configs.v1 unchanged.
+PASS git diff --check.
+PASS requested benchmark --clients 10 and final --clients 10 --output variant.
+
+Final benchmark: outputs/benchmark-stage8-final.json
+Hardware/software: macOS 26.6 arm64, 10 reported logical CPUs, Python 3.12.16,
+PostgreSQL 18.7. Threaded local WSGI server; one synthetic workspace, ten owned
+sources/drafts seeded outside timing; connection warm-up excluded.
+- Metadata: 100 requests, 0 HTTP errors, median 15.19 ms, p95 23.85 ms, max 50.12 ms.
+- Approval: 10 unique requests, 0 HTTP errors, median 51.39 ms, p95/max 62.71 ms.
+Targets p95 <300/<500 ms met on this workload. p95 uses nearest rank and includes
+error responses. Ten approvals give limited precision (p95=max). These are not
+production capacity, model latency or active human-review measurements. Setup,
+queue and model execution are excluded. Code/dependency hashes are in the artifact.
+
+Resolved issues during work: initial historical review fixture needed nullable
+operational columns for the current extraction writer; historical review schema,
+IDs/decisions/receipts/snapshot hashes still verified through upgrade. Baseline
+comparison initially assumed prompt_text existed; now reports null/not applicable
+and has a dedicated regression test. Early combined coverage percentage was not
+mistaken for branch coverage; targeted comparator/heartbeat tests raised the true
+core gate. A tool approval review temporarily failed due to a usage limit; following
+the user's continuation, normal approval retries succeeded. No approval was bypassed.
+
+Unavailable/skipped, not passes:
+- make container-check: docker executable absent. Compose validation, image build,
+  real image health/non-root and Linux/Compose memory enforcement remain pending.
+- Exactly one Linux-only RLIMIT_AS resource probe is skipped on macOS. Real parser
+  timeout subprocess tests passed; macOS does not prove the Linux memory ceiling.
+- Remote CI configured but not executed; no push was performed.
+- No actual paid request/current price or model availability verification. Owner
+  access and explicit authorization are required before spending. Actual stage-4
+  live verification remains an open gate; no paid benchmark in stage 8.
+
+4. Acceptance assessment and artifact paths
+
+Operational behavior measured: PASS available local platform. Safe diagnostics,
+bounded labels, private access, concurrent counts, rollback behavior, queue/provider
+separation, review elapsed/idempotency and unknown usage/cost tests pass. Example
+covered diagnostic: a malformed synthetic replay produces phase=failure,
+mode=replay,status=invalid_provider_output, without logging its response. Owned
+run metadata retains the explicit error/mode; logs contain no source or identities.
+Aggregates are best effort and may miss crash/database-failure observations; they
+are not complete billing or exactly-once evidence.
+
+Core >=80% branch target: PASS 86.98% over the fixed documented 17 modules, plus all
+mandatory critical/browser tests. No coverage exclusions or skipped failures.
+
+Versioned comparable configs: PASS frozen dev-only candidates, actual executable
+payload attribution, explicit same-mode compatibility and reliable scheduled
+quality denominators. Existing frozen v1/history retained. No test-output tuning.
+
+No invented accuracy/cost/latency: PASS scoped local evidence. All provider transport
+in tests is mocked. Baseline is deterministic regex; replay is authored synthetic
+output. Offline usage/cost is null; these results imply no live-model quality,
+customer outcome, bill, generalization or independently human-reviewed truth.
+Price/model verification is explicitly required before any paid experiment.
+
+Final artifacts:
+  outputs/benchmark-stage8-final.json
+  outputs/stage8-core-coverage-verified.json
+  outputs/evaluation-v2-dev-baseline.json
+  outputs/evaluation-v2-dev-baseline-repeat.json
+  outputs/evaluation-v2-dev-source-first.json
+  outputs/evaluation-v2-dev-entity-check.json
+  outputs/comparison-v1-dev-baseline-repeat.json
+  outputs/comparison-v1-dev-replay-final.json
+Earlier local benchmark/comparison/core artifacts are retained separately; the
+*-final/*-verified files above are the cited final measurements.
+
+Baseline dev: 30 scheduled/30 complete, 29 all-five-correct on authored synthetic
+labels. Each replay variant: 30 scheduled/12 complete/18 unattempted, 10 all-five-
+correct. These are separate modes, not a leaderboard; equal replay scores do not
+establish prompt equivalence on a real model. Human label review remains pending.
+
+Ignored local evidence logs: work/stage8-requested-coverage.txt,
+work/stage8-coverage-verified.{txt,json}, work/stage8-collection-final.txt,
+work/stage8-demo.txt, work/stage8-*-help.txt and earlier diagnostic logs.
+
+5. Suggested commit and stop
+
+  measure extraction quality cost and review behavior
+
+User reviews and commits. No commit/push performed; no stage 9 implementation.

@@ -1,0 +1,185 @@
+{
+  "schema_version": "formreview-comparison-v1",
+  "comparator_hash": "501c4e24cc351ca5e42239d2aec3368fc3219d37904eedfc02865c370abdc659",
+  "mode": "baseline",
+  "compatibility": {
+    "schema_version": "formreview-evaluation-report-v2",
+    "dataset_hash": "d2f76f723dd48a22f7ffea6493e54b2a368003c01e4d1765616c2f25e6590bb2",
+    "split": "dev",
+    "parser_hash": "5c334115032d315d65d744e0cf388c555cfd3d4a6634b409eca237e7de855e8a",
+    "parser_version": {
+      "text": "utf8-v1",
+      "pdf": "pypdf-7.1.1-text-v1",
+      "canonical": "nfc-newline-v1;pages-json-utf8-v1"
+    },
+    "scorer_version": "exact-source-aligned-v1",
+    "scorer_hash": "7197efd86b9d2e13587b77e8c6d044833fdd580d99ab300cc7cf44aa93448ed1",
+    "validator_version": "email-and-explicit-terms-v1",
+    "normalizer_version": "explicit-fields-v1",
+    "normalizer_hash": "518e70e441ed1623eb9443912f3e010fc8149819d54317c5258f4b17bf27a66c",
+    "evidence_version": "unique-page-quotes-v1",
+    "evidence_hash": "20351de259f1f6888182562d7358c20050377a52e72d83f9543bf7dd31f5c0b4"
+  },
+  "config_hashes": [
+    "23e0b22706c3cbdbc4678b2db2f3581e3eee5e498831edd4bc0eac440e20c185",
+    "23e0b22706c3cbdbc4678b2db2f3581e3eee5e498831edd4bc0eac440e20c185"
+  ],
+  "build_hashes": [
+    "2e83ebb2fafa6e41df903c93d73189215d3eb6b7e92de66cd658f349760c490b",
+    "2e83ebb2fafa6e41df903c93d73189215d3eb6b7e92de66cd658f349760c490b"
+  ],
+  "counts": {
+    "left": {
+      "scheduled": 30,
+      "complete": 30,
+      "error": 0,
+      "refused": 0,
+      "unattempted": 0
+    },
+    "right": {
+      "scheduled": 30,
+      "complete": 30,
+      "error": 0,
+      "refused": 0,
+      "unattempted": 0
+    }
+  },
+  "diff": {
+    "model": [
+      "labelled-lines-v1",
+      "labelled-lines-v1"
+    ],
+    "settings": [
+      {
+        "patterns": {
+          "supplier_name": "Supplier",
+          "registration_id": "Registration ID",
+          "contact_email": "Email",
+          "country": "Country",
+          "payment_terms_days": "Payment terms"
+        },
+        "flags": "IGNORECASE",
+        "max_candidates": 2
+      },
+      {
+        "patterns": {
+          "supplier_name": "Supplier",
+          "registration_id": "Registration ID",
+          "contact_email": "Email",
+          "country": "Country",
+          "payment_terms_days": "Payment terms"
+        },
+        "flags": "IGNORECASE",
+        "max_candidates": 2
+      }
+    ],
+    "prompt": null
+  },
+  "metrics": {
+    "present_field_accuracy": {
+      "left": {
+        "correct": 112,
+        "total": 113,
+        "rate": 0.9911504424778761
+      },
+      "right": {
+        "correct": 112,
+        "total": 113,
+        "rate": 0.9911504424778761
+      },
+      "rate_delta": 0.0
+    },
+    "present_literal_evidence": {
+      "left": {
+        "correct": 119,
+        "total": 120,
+        "rate": 0.9916666666666667
+      },
+      "right": {
+        "correct": 119,
+        "total": 120,
+        "rate": 0.9916666666666667
+      },
+      "rate_delta": 0.0
+    },
+    "unnormalizable_handling": {
+      "left": {
+        "correct": 7,
+        "total": 7,
+        "rate": 1.0
+      },
+      "right": {
+        "correct": 7,
+        "total": 7,
+        "rate": 1.0
+      },
+      "rate_delta": 0.0
+    },
+    "missing_handling": {
+      "left": {
+        "correct": 24,
+        "total": 24,
+        "rate": 1.0
+      },
+      "right": {
+        "correct": 24,
+        "total": 24,
+        "rate": 1.0
+      },
+      "rate_delta": 0.0
+    },
+    "ambiguity_detection": {
+      "left": {
+        "correct": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "right": {
+        "correct": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "rate_delta": 0.0
+    },
+    "ambiguous_candidates": {
+      "left": {
+        "correct": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "right": {
+        "correct": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "rate_delta": 0.0
+    },
+    "evidence_validity": {
+      "left": {
+        "correct": 132,
+        "total": 132,
+        "rate": 1.0
+      },
+      "right": {
+        "correct": 132,
+        "total": 132,
+        "rate": 1.0
+      },
+      "rate_delta": 0.0
+    },
+    "all_five_correctness": {
+      "left": {
+        "correct": 29,
+        "total": 30,
+        "rate": 0.9666666666666667
+      },
+      "right": {
+        "correct": 29,
+        "total": 30,
+        "rate": 0.9666666666666667
+      },
+      "rate_delta": 0.0
+    }
+  },
+  "notice": "Same-mode diagnostic comparison, not a leaderboard. Scripted replay cannot establish prompt quality. Human gold review pending."
+}

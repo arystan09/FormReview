@@ -400,3 +400,22 @@ def test_foreign_live_attempt_and_confirmation_denied(live_case):
     session.save()
     assert client.get(f"/live-attempts/{attempt.id}").status_code == 404
     assert client.get(f"/documents/{document.id}/live-confirm").status_code == 404
+
+
+def test_reported_usage_uses_frozen_prices_and_unknown_remains_null(live_case, monkeypatch):
+    from decimal import Decimal
+
+    _, member, document, policy = live_case
+    attempt = admit(member, document.id, confirmation(document)["token"], True)
+    mock = AsyncMock(
+        return_value=ProviderResult(
+            error="refusal", input_tokens=100, output_tokens=20, cached_input_tokens=0
+        )
+    )
+    monkeypatch.setattr("extraction.live.request_once", mock)
+    assert process_live_once()
+    attempt.refresh_from_db()
+    assert attempt.run.input_tokens == 100 and attempt.run.output_tokens == 20
+    assert attempt.run.usage_cost_usd == Decimal("0.000165000")
+    assert attempt.run.usage_cost_usd != attempt.estimate_usd
+    assert attempt.run.provider_duration_ms >= 0 and attempt.run.queue_wait_ms >= 0

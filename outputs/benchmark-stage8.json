@@ -1,0 +1,32 @@
+{
+  "schema_version": "local-http-benchmark-v1",
+  "clients": 10,
+  "hardware": {
+    "os": "macOS-26.6-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "python": "3.12.16",
+    "postgres": "18.7"
+  },
+  "workload": "Threaded local WSGI; 10 owned inbox reads and 1 unique approval per client; one synthetic workspace; setup/replay/model/queue excluded. p95 nearest rank includes error responses. Not production capacity or reviewer dwell time.",
+  "results": {
+    "metadata": {
+      "requests": 100,
+      "errors": 0,
+      "median_ms": 16.985958500299603,
+      "p95_ms": 29.301250004209578,
+      "max_ms": 49.151499988511205,
+      "target_ms": 300,
+      "target_met": true
+    },
+    "approval": {
+      "requests": 10,
+      "errors": 0,
+      "median_ms": 54.10658346954733,
+      "p95_ms": 65.7177499961108,
+      "max_ms": 65.7177499961108,
+      "target_ms": 500,
+      "target_met": true
+    }
+  }
+}

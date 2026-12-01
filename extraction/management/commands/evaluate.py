@@ -15,6 +15,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--dataset", type=Path, required=True)
         parser.add_argument("--provider", choices=["baseline", "replay"], default="baseline")
+        parser.add_argument("--config-id", choices=["source-first-v1", "entity-check-v1"])
         parser.add_argument("--validate-only", action="store_true")
         parser.add_argument("--output", type=Path)
 
@@ -34,11 +35,13 @@ class Command(BaseCommand):
                 )
                 return
             provider = str(options["provider"])
-            report = run(dataset, provider)
+            report = run(
+                dataset, provider, str(options["config_id"]) if options["config_id"] else None
+            )
             destination = (
                 Path(str(options["output"]))
                 if options["output"]
-                else ROOT / "outputs" / f"evaluation-v1-{dataset.manifest.split}-{provider}.json"
+                else ROOT / "outputs" / f"evaluation-v2-{dataset.manifest.split}-{provider}.json"
             )
             destination.parent.mkdir(parents=True, exist_ok=True)
             with destination.open("x", encoding="utf-8") as handle:

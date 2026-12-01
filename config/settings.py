@@ -28,6 +28,7 @@ if PRODUCTION:
         raise ImproperlyConfigured("Production requires POSTGRES_PASSWORD.")
 
 INSTALLED_APPS = [
+    "operations",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -110,8 +111,14 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 0
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"null": {"class": "logging.NullHandler"}},
+    "formatters": {"safe_json": {"()": "operations.logging.SafeJsonFormatter"}},
+    "handlers": {
+        "null": {"class": "logging.NullHandler"},
+        "operations": {"class": "logging.StreamHandler", "formatter": "safe_json"},
+    },
     "loggers": {
+        "formreview.operations": {"handlers": ["operations"], "level": "INFO", "propagate": False},
+        "django.server": {"handlers": ["null"], "propagate": False},
         "django.request": {"handlers": ["null"], "propagate": False},
         "django.security": {"handlers": ["null"], "propagate": False},
     },

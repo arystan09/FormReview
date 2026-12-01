@@ -7,10 +7,12 @@ from documents import api
 from extraction import api as extraction_api
 from extraction import live_api
 from formreview.views import liveness
+from operations.metrics import metrics
 from reviews import api as reviews_api
 from reviews import assets
 
 urlpatterns = [
+    path("metrics", metrics),
     path("static/reviews/review.js", assets.javascript),
     path("static/reviews/review.css", assets.stylesheet),
     path("api/v1/drafts/<uuid:draft_id>", reviews_api.patch_draft),

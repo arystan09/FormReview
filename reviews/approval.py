@@ -4,10 +4,12 @@ from django.db import transaction
 
 from accounts.models import Membership
 from extraction.config import digest, executable_config
+from operations.metrics import measured, observe
 from reviews.models import ApprovalReceipt, ApprovedRecord, ReviewEvent
 from reviews.services import ReviewConflict, lock_draft, resolve_decisions
 
 
+@measured("approval")
 @transaction.atomic
 def approve(
     membership: Membership,
@@ -89,5 +91,11 @@ def approve(
         action="approved",
         revision=draft.revision,
         decisions=draft.decisions,
+    )
+    observe(
+        "review_elapsed",
+        "human",
+        "success",
+        max(0, (record.created_at - draft.created_at).total_seconds() * 1000),
     )
     return receipt

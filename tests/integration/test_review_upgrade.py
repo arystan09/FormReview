@@ -122,6 +122,9 @@ assert new.status == "active" and new.decisions == {}
     try:
         run("migrate", "auth", "--noinput")
         run("migrate", "reviews", "0004", "--noinput")
+        # Seed historical review tables with the current extraction writer; nullable
+        # operational columns do not change the historical review schema or evidence.
+        run("migrate", "extraction", "0007", "--noinput")
         run("shell", "-c", f"exec(open({str(before)!r}).read())")
         run("migrate", "--noinput")
         run("shell", "-c", f"exec(open({str(after)!r}).read())")

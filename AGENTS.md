@@ -8,7 +8,8 @@ review preview. Stage 4 adds guarded live admission and human review/approval.
 Stage 5 adds the grouped public synthetic dataset and offline baseline/replay scoring.
 Stage 6 adds side-by-side evidence review, partial saves and explicit draft selection.
 Stage 7 adds bounded lease recovery, dispatch uncertainty and authority-boundary checks.
-Stages 8–10 are not implemented here. Actual paid verification remains a required
+Stage 8 adds private bounded telemetry, comparable config reports and local measurement.
+Stages 9–10 are not implemented here. Actual paid verification remains a required
 gate until owner credentials and explicit spending authorization are supplied.
 No approved design/roadmap files were supplied at initialization. Do not invent
 implementation history or fill in a replacement roadmap. Obtain the approved
@@ -61,7 +62,7 @@ Use focused typed modules. Verification: `make install`, `make check`,
 `uv run pytest --collect-only`, `uv run python manage.py help`,
 `make container-check`. Missing Docker or remote CI is a pending gate, never a pass.
 Stop after reporting acceptance evidence and suggesting the intended commit:
-`handle extraction failures and protect review boundaries`.
+`measure extraction quality cost and review behavior`.
 
 Stage 2 checks additionally require PostgreSQL 18 with UTF-8 encoding:
 `make integration`. Tests create/drop a dedicated test database; never point them
@@ -130,3 +131,15 @@ never remove referenced source/config/approval evidence. Verify worker recovery,
 live admission and access integration tests, full prior checks and real browser
 workflow. Resource probes use real subprocesses; macOS skips Linux RLIMIT_AS proof.
 No paid calls or later-stage work authorized by these checks.
+
+
+Stage 8: read docs/measurements.md. Never label metrics by IDs or log source text,
+emails, quotes, full prompts, keys or sessions. Metrics require a staff session and
+are disabled in public demo. Unknown durations/usage/cost are null, not invented zeroes.
+Keep price-snapshot arithmetic separate from estimates and bills. Comparison is
+same-mode/same-dataset/parser/scorer/normalizer only; all scheduled applicable cases
+remain in denominators. Frozen prompt candidates use dev only; no held-out outputs
+or paid experiment. Benchmark only a dedicated disposable local database and publish
+hardware/workload/errors. Require >=80% actual core branch arcs with the fixed helper,
+plus all mandatory critical and browser tests independently. No coverage exclusions
+to inflate the result. No stage 9 work, paid calls, deployment, commit or push.

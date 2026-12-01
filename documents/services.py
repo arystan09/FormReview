@@ -1,3 +1,4 @@
+import time
 import uuid
 from datetime import timedelta
 from typing import BinaryIO
@@ -11,6 +12,7 @@ from documents.leases import LEASE_SECONDS, heartbeat
 from documents.models import Document, Job, TextVersion
 from documents.parser import NORMALIZATION_VERSION, ParseRejected, parse_original
 from documents.storage import UploadRejected, artifact_path, safe_filename, store_original
+from operations.metrics import failure, observe
 
 
 @transaction.atomic
@@ -68,7 +70,10 @@ def process_one_job() -> bool:
             job.lease_token = None
             job.lease_until = None
             job.save()
+            failure("parse", job.error_code)
             return True
+        waiting_since = job.created_at if job.attempts == 0 else job.lease_until
+        job.queue_wait_ms = max(0, (now - (waiting_since or now)).total_seconds() * 1000)
         token = uuid.uuid4()
         job.status = Job.Status.RUNNING
         job.lease_token = token
@@ -79,6 +84,7 @@ def process_one_job() -> bool:
     document = job.document
     parsed = None
     error_code = ""
+    started = time.perf_counter()
     try:
         with heartbeat(Job, job.pk, token):
             parsed = parse_original(
@@ -111,7 +117,16 @@ def process_one_job() -> bool:
         else:
             locked_job.status = Job.Status.FAILED
             locked_job.error_code = error_code
+        locked_job.parse_duration_ms = (time.perf_counter() - started) * 1000
         locked_job.lease_until = None
         locked_job.lease_token = None
         locked_job.save()
+        failure("parse", locked_job.error_code)
+        observe("queue", "parse", "success", locked_job.queue_wait_ms or 0)
+        observe(
+            "parse",
+            "parse",
+            "success" if parsed is not None else "error",
+            locked_job.parse_duration_ms,
+        )
     return True

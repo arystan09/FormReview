@@ -5,7 +5,7 @@ check:
 	uv run python manage.py check
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy formreview accounts documents extraction reviews evaluation
+	uv run mypy formreview accounts documents extraction reviews evaluation operations
 	uv run pytest -m "not integration and not e2e"
 container-check:
 	docker compose config --quiet
@@ -23,3 +23,8 @@ integration:
 e2e:
 	uv run pytest -m e2e
 	uv run python scripts/demo_smoke.py
+
+.PHONY: coverage
+coverage:
+	uv run pytest --cov=formreview --cov=accounts --cov=documents --cov=extraction --cov=reviews --cov=evaluation --cov=operations --cov-branch --cov-report=term-missing --cov-report=json:work/coverage.json
+	uv run python scripts/check_core_coverage.py work/coverage.json

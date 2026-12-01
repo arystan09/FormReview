@@ -192,3 +192,22 @@ No such confirmation has been supplied; the tool cannot mark review complete.
 7. Review metrics' known-error tests, scheduled/error counts and zero denominators.
 8. Record explicit review confirmation only after resolving discrepancies; version
    corrected labels/manifests/reports without silently changing old evidence.
+
+## Stage 8 extension: compatible comparisons
+
+Stage-5 reports/config freezes remain historical artifacts. New evaluation reports
+use schema `formreview-evaluation-report-v2`, with parser implementation/library
+versions and hashes, normalizer/evidence/scorer provenance and the actual executable
+config. Unlike V1, V2 local comparison artifacts intentionally contain the public
+synthetic executable prompt; operational logs and metrics never contain prompts.
+Scheduled-case scoring rules above are unchanged, including wrong-entity failures.
+
+`datasets/prompt-configs.v1.json` contains two dev-selected authored prompt candidates
+with executable replay and live-adapter variants. No held-out outputs or paid results
+were used to select them. `evaluate --config-id source-first-v1` or `entity-check-v1`
+runs only replay against dev data. The live variants are frozen but unexecuted; live
+verification still needs owner authorization and current model/price verification.
+`compare_evaluations LEFT RIGHT --output PATH` rejects incompatible provenance,
+different modes/populations or invalid denominator accounting. It shows config diffs
+and both reports' counts, without claiming scripted replay demonstrates prompt quality.
+See `docs/measurements.md` for exact commands, cost null semantics and limitations.

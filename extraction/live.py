@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import os
+import time
 import uuid
 from datetime import timedelta
 from decimal import ROUND_UP, Decimal
@@ -16,6 +17,8 @@ from extraction.config import digest
 from extraction.models import LiveAllowance, LiveAttempt
 from extraction.providers.openai import payload, request_once
 from extraction.services import ReplayConflict, persist_result, reviewer_for_document
+from operations.metrics import failure, observe
+from operations.usage import usage_cost
 
 KEY_ENV = "FORMREVIEW_OPENAI_API_KEY"
 CONFIRMATION_SALT = "formreview-paid-confirmation-v1"
@@ -150,6 +153,8 @@ def process_live_once() -> bool:
             attempt.error_code = "dispatch_outcome_indeterminate"
             attempt.finished_at = timezone.now()
             attempt.save()
+            observe("provider", "live", "unknown", None)
+            failure("live", attempt.error_code)
             # Keep the admission slot and consumed allowance. Only owner reconciliation
             # can release it; another request requires a new explicit confirmation.
             return True
@@ -180,6 +185,7 @@ def process_live_once() -> bool:
             attempt.save()
             policy.active_attempt = None
             policy.save()
+            failure("live", attempt.error_code)
             return True
         body = payload(attempt.config, attempt.text_version)
         if digest(body) != attempt.request_hash:
@@ -187,7 +193,9 @@ def process_live_once() -> bool:
         attempt.status = "submitted"
         attempt.submitted_at = timezone.now()
         attempt.save()
+    started = time.perf_counter()
     result = asyncio.run(request_once(body, attempt.config.settings, key))
+    duration_ms = (time.perf_counter() - started) * 1000
     with transaction.atomic():
         policy = LiveAllowance.objects.select_for_update().get(pk=1)
         locked = LiveAttempt.objects.select_for_update().get(pk=attempt.pk)
@@ -200,12 +208,33 @@ def process_live_once() -> bool:
             locked.request_hash,
             result.text,
             provider_error=result.error,
+            queue_wait_ms=max(0, (locked.submitted_at - locked.created_at).total_seconds() * 1000)
+            if locked.submitted_at
+            else None,
+            provider_duration_ms=duration_ms,
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+            cached_input_tokens=result.cached_input_tokens,
+            usage_cost_usd=usage_cost(
+                result.input_tokens,
+                result.output_tokens,
+                result.cached_input_tokens,
+                locked.price_snapshot,
+            ),
         )
         locked.status = "unknown" if result.unknown else "done"
         locked.error_code = result.error
         locked.provider_request_id = result.request_id[:200]
         locked.finished_at = timezone.now()
         locked.save()
+        failure("live", locked.run.error_code)
+        observe("queue", "live", "success", locked.run.queue_wait_ms or 0)
+        observe(
+            "provider",
+            "live",
+            "unknown" if result.unknown else "error" if locked.run.error_code else "success",
+            duration_ms,
+        )
         if not result.unknown:
             policy.active_attempt = None
             policy.save()

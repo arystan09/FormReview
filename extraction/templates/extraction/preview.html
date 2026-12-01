@@ -1,4 +1,8 @@
 {% extends "documents/base.html" %}{% block content %}
+<p>Queue wait (ms): {{ run.queue_wait_ms|default_if_none:'unknown' }}.
+Execution (ms): {{ run.provider_duration_ms|default_if_none:'unknown' }}.
+Reported input/output tokens: {{ run.input_tokens|default_if_none:'unknown' }}/{{ run.output_tokens|default_if_none:'unknown' }}.
+Usage × stored prices (USD): {{ run.usage_cost_usd|default_if_none:'unknown / not applicable' }}. This is not a provider bill; offline modes have no live usage.</p>
 <h1>{% if draft %}Review draft preview{% else %}Extraction preview{% endif %}</h1>
 <section><h2>{% if run.mode == "replay" %}Synthetic replay — no model call{% elif draft.mode == 'baseline' or run.mode == 'baseline' %}Regex baseline; no model call.{% else %}Live model suggestions — human confirmation required{% endif %}</h2><p>{% if run.mode == "replay" %}This authored output can contain deliberate omissions and invalid evidence.{% elif run.mode == 'baseline' %}Pattern matches can be wrong or unsupported.{% else %}Model output can be wrong or unsupported.{% endif %} Quote membership is not semantic truth. Every field needs human confirmation; approval is available only after explicit human review.</p>
 <p><a href="/documents/{{ document.id }}">{{ document.filename }} — canonical source</a></p>

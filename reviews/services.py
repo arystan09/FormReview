@@ -13,6 +13,7 @@ from extraction.models import FieldCandidate
 from extraction.normalization import normalize
 from extraction.schemas import FIELD_NAMES
 from extraction.services import reviewer_for_document
+from operations.metrics import measured
 from reviews.models import ReviewDraft, ReviewEvent
 
 
@@ -164,6 +165,7 @@ def lock_draft(membership: Membership, draft_id: uuid.UUID | str) -> ReviewDraft
     return draft
 
 
+@measured("review_save")
 @transaction.atomic
 def save_decisions(
     membership: Membership,

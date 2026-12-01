@@ -1,12 +1,12 @@
 # FormReview
 
-Stage 7 of exactly **10 mandatory stages** adds durable local extraction, expiring
-worker leases, paid-dispatch recovery and authority-boundary checks.
+Stage 8 of exactly **10 mandatory stages** adds private bounded measurements,
+compatible offline config comparisons and repeatable local latency/branch checks.
 The existing stage-4 product provides human decisions, atomic approval,
 immutable records/exports and an explicitly enabled live adapter. The keyless
 replay workflow is available locally. Full stage-4 acceptance still requires an
 actual authorized live extraction; replay and mocked transport are not live evidence.
-Paid mode defaults disabled. Stages 8–10 are not implemented. The offline labelled-line baseline is separate
+Paid mode defaults disabled. Stages 9–10 are not implemented. The offline labelled-line baseline is separate
 from replay and live inference.
 
 ## Evidence review
@@ -342,3 +342,21 @@ there is no send/retry path from this state. Owner reconciliation is still requi
 followed by a new confirmation for any new paid request. No real paid verification
 was performed for stage 7. Linux resource enforcement, Docker and remote CI are
 separate verification gates; macOS checks do not prove the Linux memory ceiling.
+
+
+## Stage 8 measurements
+
+See [measurement semantics and commands](docs/measurements.md). `/metrics` requires
+an active staff/operator session and is disabled in public-demo mode. It exposes
+bounded installation aggregates without source content or document/workspace labels.
+Run previews/API show separate queue/execution duration, reported usage and
+usage-times-stored-price cost; unknown/offline values remain null. Estimates are
+separate, never presented as bills. No paid benchmark or live accuracy claim.
+
+Two dev-selected executable prompt candidates are frozen in
+`datasets/prompt-configs.v1.json`; replay comparison checks payload provenance and
+cannot establish real-model prompt quality. Test outputs remain unexecuted.
+Run `uv run python scripts/benchmark.py --clients 10` on a local disposable-capable
+PostgreSQL server. Output records real hardware/workload/errors and p95, excluding
+model/queue/setup. Use the broader branch-coverage command and fixed core helper in
+the measurements guide; the tiny formreview package alone is not core coverage.

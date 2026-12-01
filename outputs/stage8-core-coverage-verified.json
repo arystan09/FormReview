@@ -1,0 +1,79 @@
+{
+  "schema_version": "core-branch-coverage-v1",
+  "modules": {
+    "documents/parser.py": {
+      "covered": 8,
+      "total": 12
+    },
+    "documents/services.py": {
+      "covered": 12,
+      "total": 14
+    },
+    "documents/leases.py": {
+      "covered": 6,
+      "total": 6
+    },
+    "extraction/schemas.py": {
+      "covered": 10,
+      "total": 10
+    },
+    "extraction/evidence.py": {
+      "covered": 17,
+      "total": 18
+    },
+    "extraction/normalization.py": {
+      "covered": 6,
+      "total": 6
+    },
+    "extraction/services.py": {
+      "covered": 38,
+      "total": 42
+    },
+    "extraction/jobs.py": {
+      "covered": 19,
+      "total": 24
+    },
+    "extraction/live.py": {
+      "covered": 31,
+      "total": 40
+    },
+    "extraction/providers/openai.py": {
+      "covered": 13,
+      "total": 16
+    },
+    "reviews/services.py": {
+      "covered": 47,
+      "total": 56
+    },
+    "reviews/approval.py": {
+      "covered": 8,
+      "total": 10
+    },
+    "evaluation/scoring.py": {
+      "covered": 20,
+      "total": 22
+    },
+    "evaluation/comparison.py": {
+      "covered": 37,
+      "total": 40
+    },
+    "operations/logging.py": {
+      "covered": 8,
+      "total": 8
+    },
+    "operations/metrics.py": {
+      "covered": 6,
+      "total": 6
+    },
+    "operations/usage.py": {
+      "covered": 8,
+      "total": 8
+    }
+  },
+  "covered_branches": 294,
+  "total_branches": 338,
+  "branch_percent": 86.98224852071006,
+  "target_percent": 80,
+  "passed": true,
+  "notice": "Branch arcs only, not the combined line/branch percentage. Critical tests are mandatory independently."
+}

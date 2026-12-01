@@ -12,6 +12,8 @@ from django.db import DatabaseError, close_old_connections
 from django.utils import timezone
 
 LEASE_SECONDS = 30
+HEARTBEAT_SECONDS = 5
+MAX_RENEWAL_SECONDS = 60
 
 
 @contextmanager
@@ -22,8 +24,8 @@ def heartbeat(model: Any, pk: object, token: uuid.UUID) -> Iterator[None]:
     def renew() -> None:
         close_old_connections()
         try:
-            while not stopped.wait(5):
-                if time.monotonic() - started >= 60:
+            while not stopped.wait(HEARTBEAT_SECONDS):
+                if time.monotonic() - started >= MAX_RENEWAL_SECONDS:
                     return
                 now = timezone.now()
                 if not model.objects.filter(

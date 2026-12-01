@@ -13,6 +13,7 @@ from documents.models import TextVersion
 from extraction.config import LIVE_MODEL
 from extraction.models import ExtractionConfig
 from extraction.providers import build_request
+from operations.usage import token_usage
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,9 @@ class ProviderResult:
     error: str = ""
     request_id: str = ""
     unknown: bool = False
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cached_input_tokens: int | None = None
 
 
 def payload(config: ExtractionConfig, text: TextVersion) -> dict[str, Any]:
@@ -69,15 +73,34 @@ async def request_once(body: dict[str, Any], settings: dict[str, Any], key: str)
                 async with asyncio.timeout(settings["timeout_seconds"]):
                     response = await client.responses.create(**body)
         request_id = response._request_id or ""
+        incoming, outgoing, cached = token_usage(response)
         if response.status == "incomplete":
-            return ProviderResult(error="truncated", request_id=request_id)
+            return ProviderResult(
+                error="truncated",
+                request_id=request_id,
+                input_tokens=incoming,
+                output_tokens=outgoing,
+                cached_input_tokens=cached,
+            )
         if response.status != "completed":
             return ProviderResult(error="unknown_outcome", request_id=request_id, unknown=True)
         for item in response.output:
             if item.type == "message":
                 if any(content.type == "refusal" for content in item.content):
-                    return ProviderResult(error="refusal", request_id=request_id)
-        return ProviderResult(text=response.output_text, request_id=request_id)
+                    return ProviderResult(
+                        error="refusal",
+                        request_id=request_id,
+                        input_tokens=incoming,
+                        output_tokens=outgoing,
+                        cached_input_tokens=cached,
+                    )
+        return ProviderResult(
+            text=response.output_text,
+            request_id=request_id,
+            input_tokens=incoming,
+            output_tokens=outgoing,
+            cached_input_tokens=cached,
+        )
     except RateLimitError:
         return ProviderResult(error="rate_limited")
     except (TimeoutError, APITimeoutError, APIConnectionError):

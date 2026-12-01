@@ -27,7 +27,7 @@ jobs:
       - run: uv run python manage.py help
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy formreview accounts documents extraction reviews evaluation
+      - run: uv run mypy formreview accounts documents extraction reviews evaluation operations
       - run: uv run pytest --collect-only
       - run: uv run pytest -m "not integration and not e2e"
       - run: uv run python manage.py migrate
@@ -38,12 +38,17 @@ jobs:
       - run: uv run python manage.py queue_extraction --help
       - run: uv run playwright install --with-deps chromium
       - run: uv run pytest -m e2e
+      - run: uv run pytest --cov=formreview --cov=accounts --cov=documents --cov=extraction --cov=reviews --cov=evaluation --cov=operations --cov-branch --cov-report=term-missing --cov-report=json:work/coverage.json
+      - run: uv run python scripts/check_core_coverage.py work/coverage.json
       - run: uv run python scripts/demo_smoke.py
       - run: uv run python manage.py configure_live --help
       - run: uv run python manage.py evaluate --help
       - run: uv run python manage.py evaluate --dataset datasets/test/manifest.json --validate-only
       - run: uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider baseline --output work/ci-baseline.json
       - run: uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider replay --output work/ci-replay.json
+      - run: uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider replay --config-id source-first-v1 --output work/ci-source-first.json
+      - run: uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider replay --config-id entity-check-v1 --output work/ci-entity-check.json
+      - run: uv run python manage.py compare_evaluations work/ci-source-first.json work/ci-entity-check.json --output work/ci-comparison.json
       - run: docker compose config --quiet
       - run: docker build -t formreview:local .
       - run: uv run python scripts/check_container.py

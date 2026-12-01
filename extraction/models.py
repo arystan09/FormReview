@@ -20,6 +20,12 @@ class ExtractionConfig(models.Model):
 
 
 class ExtractionRun(models.Model):
+    queue_wait_ms = models.FloatField(null=True)
+    provider_duration_ms = models.FloatField(null=True)
+    input_tokens = models.PositiveIntegerField(null=True)
+    output_tokens = models.PositiveIntegerField(null=True)
+    cached_input_tokens = models.PositiveIntegerField(null=True)
+    usage_cost_usd = models.DecimalField(max_digits=18, decimal_places=9, null=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     text_version = models.ForeignKey(
         TextVersion, on_delete=models.PROTECT, related_name="extractions"
@@ -139,6 +145,7 @@ class LiveAttempt(models.Model):
 
 
 class ExtractionJob(models.Model):
+    queue_wait_ms = models.FloatField(null=True)
     """Immutable input binding; attempts is the monotonic lease generation."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

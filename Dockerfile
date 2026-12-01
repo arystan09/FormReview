@@ -14,6 +14,7 @@ COPY documents ./documents
 COPY extraction ./extraction
 COPY reviews ./reviews
 COPY evaluation ./evaluation
+COPY operations ./operations
 COPY datasets ./datasets
 RUN mkdir /app/private && chown 10001:10001 /app/private && chmod 700 /app/private
 COPY manage.py ./

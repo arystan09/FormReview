@@ -185,7 +185,17 @@ def record(request: HttpRequest, record_id: uuid.UUID) -> HttpResponse:
         }
         for name, value in approved.fields.items()
     ]
-    return render(request, "reviews/record.html", {"record": approved, "rows": rows})
+    return render(
+        request,
+        "reviews/record.html",
+        {
+            "record": approved,
+            "rows": rows,
+            "review_elapsed_ms": max(
+                0, (approved.created_at - approved.draft.created_at).total_seconds() * 1000
+            ),
+        },
+    )
 
 
 @require_GET
@@ -198,6 +208,9 @@ def export(request: HttpRequest, record_id: uuid.UUID) -> HttpResponse:
             "snapshot": record.snapshot,
             "snapshot_hash": record.snapshot_hash,
             "approved_at": record.created_at.isoformat(),
+            "review_elapsed_ms": max(
+                0, (record.created_at - record.draft.created_at).total_seconds() * 1000
+            ),
         }
     )
     response["Content-Disposition"] = f'attachment; filename="formreview-{record.id}.json"'
