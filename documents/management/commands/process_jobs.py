@@ -1,5 +1,6 @@
 import time
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import DatabaseError, close_old_connections
 
@@ -15,6 +16,8 @@ class Command(BaseCommand):
         parser.add_argument("--once", action="store_true")
 
     def handle(self, *args: object, **options: object) -> None:
+        if settings.PUBLIC_DEMO:
+            raise CommandError("Public demo workers are disabled; no jobs or paid requests run.")
         while True:
             close_old_connections()
             try:

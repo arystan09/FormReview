@@ -1,0 +1,91 @@
+name: formreview-demo
+services:
+  db:
+    image: ${POSTGRES_IMAGE:?Set a PostgreSQL 18 image pinned by sha256 digest}
+    environment:
+      POSTGRES_DB: formreview
+      POSTGRES_USER: formreview_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets: [db_owner_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U formreview_owner -d formreview]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    image: ${FORMREVIEW_IMAGE:?Set the verified release image by sha256 digest}
+    user: "10001:10001"
+    entrypoint: [python, /app/deploy/entrypoint.py]
+    command: [gunicorn, config.wsgi:application, --config, /app/deploy/gunicorn.conf.py]
+    environment: &environment
+      FORMREVIEW_ENV: production
+      FORMREVIEW_PUBLIC_DEMO: "1"
+      FORMREVIEW_TRUST_PROXY: "1"
+      DJANGO_ALLOWED_HOSTS: ${DEMO_DOMAIN:?Set the authorized demo hostname},127.0.0.1,localhost
+      POSTGRES_DB: formreview
+      POSTGRES_USER: formreview_reader
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      FORMREVIEW_PRIVATE_ROOT: /app/private
+    secrets: [django_secret_key, db_reader_password]
+    volumes: [private_sources:/app/private:ro]
+    networks: [private, proxy]
+    read_only: true
+    tmpfs: [/tmp:size=64m,mode=1777]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    pids_limit: 64
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+  # The identical release image is available for operator diagnostics only.
+  # process_jobs fails closed in public mode; do not activate a hosted worker.
+  worker:
+    profiles: [disabled-worker]
+    image: ${FORMREVIEW_IMAGE:?Set the verified release digest}
+    user: "10001:10001"
+    entrypoint: [python, /app/deploy/entrypoint.py]
+    command: [python, manage.py, process_jobs, --once]
+    environment: *environment
+    secrets: [django_secret_key, db_reader_password]
+    volumes: [private_sources:/app/private:ro]
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp:size=64m,mode=1777]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 64
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  caddy:
+    image: ${CADDY_IMAGE:?Set a verified Caddy image pinned by sha256 digest}
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN:?Set the authorized hostname}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [proxy]
+    restart: unless-stopped
+    depends_on: [web]
+networks:
+  private: {internal: true}
+  proxy: {}
+volumes:
+  postgres_data: {}
+  private_sources: {}
+  caddy_data: {}
+  caddy_config: {}
+secrets:
+  db_owner_password:
+    file: ${SECRETS_DIR:?Absolute private secrets directory}/db_owner_password
+  db_reader_password:
+    file: ${SECRETS_DIR:?Absolute private secrets directory}/db_reader_password
+  django_secret_key:
+    file: ${SECRETS_DIR:?Absolute private secrets directory}/django_secret_key

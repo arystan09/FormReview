@@ -143,3 +143,17 @@ or paid experiment. Benchmark only a dedicated disposable local database and pub
 hardware/workload/errors. Require >=80% actual core branch arcs with the fixed helper,
 plus all mandatory critical and browser tests independently. No coverage exclusions
 to inflate the result. No stage 9 work, paid calls, deployment, commit or push.
+
+Stage 9: read docs/operations.md. Only the explicit hashed synthetic snapshot
+manifest is anonymous; it is authored replay illustration, never a fabricated
+human-approved or live record. Public mode rejects every mutation/login/admin and
+private read, has no model key, and disables workers/live dispatch. Private APIs
+retain membership checks. Use one immutable release image and private DB/artifact
+volumes. Recovery uses age-encrypted consistent DB snapshots plus referenced files;
+restore only to fresh explicitly disposable test_formreview_restore_* databases
+and absent artifact directories. Never overwrite live data or expose decrypted
+contents. Owner has no authorized VM/domain/off-VM destination: do not provision,
+publish or transfer externally. Local tests do not establish HTTPS/off-VM/remote CI
+acceptance. Record actual remote CI and registry digest only after user publication.
+Stage 9 supersedes the earlier stage stop instructions; exactly 10 stages remain.
+No stage 10 work. Intended commit: deploy review demo and verify source recovery.

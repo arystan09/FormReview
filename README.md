@@ -360,3 +360,25 @@ Run `uv run python scripts/benchmark.py --clients 10` on a local disposable-capa
 PostgreSQL server. Output records real hardware/workload/errors and p95, excluding
 model/queue/setup. Use the broader branch-coverage command and fixed core helper in
 the measurements guide; the tiny formreview package alone is not core coverage.
+
+## Stage 9: local read-only release and source recovery
+
+See [operations](docs/operations.md) for private bootstrap, digest-pinned Compose,
+HTTPS checks, encrypted backup, fresh restore, restart and rollback commands.
+`FORMREVIEW_PUBLIC_DEMO=1 uv run gunicorn config.wsgi:application --bind 127.0.0.1:8000`
+serves `/demo`: only the explicit bundled synthetic manifest, with authored replay
+history clearly distinguished from real approval/live extraction. All public-mode
+writes, login/admin, private APIs and metrics are denied; workers refuse to run.
+No model key belongs on this host.
+
+Recovery requires age and PostgreSQL 18 client tools in PATH. Run
+`uv run pytest tests/integration/test_source_recovery.py` against disposable local
+PostgreSQL and `uv run pytest tests/e2e/test_hosted_demo_browser.py` with Chromium.
+The recovery test invokes the real restore CLI and checks source, row and approval
+hashes after decrypting into a fresh database. Public browser tests restart real
+Gunicorn; this does not prove external HTTPS or Docker behavior.
+
+The owner has no authorized hosting/domain/backup destination. Deployment, external
+HTTPS, off-VM delivery, remote CI run and registry digest are **pending**, not implied
+by these files. Exactly 10 stages remain; stage 10 is not implemented. No paid calls,
+automatic commit/push or resource creation are part of these commands.

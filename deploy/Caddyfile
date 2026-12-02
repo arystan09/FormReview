@@ -1,0 +1,16 @@
+{
+    admin off
+}
+{$DEMO_DOMAIN} {
+    encode gzip
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+    # No access log: request paths/query strings must not expose private content.
+    reverse_proxy web:8000 {
+        header_up X-Forwarded-Proto https
+        header_up -X-Forwarded-Host
+    }
+}

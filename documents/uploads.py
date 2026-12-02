@@ -35,11 +35,7 @@ class UploadAdmissionMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        if (
-            settings.PUBLIC_DEMO
-            and request.method not in {"GET", "HEAD", "OPTIONS"}
-            and request.path not in {"/accounts/login", "/accounts/logout", "/accounts/workspaces"}
-        ):
+        if settings.PUBLIC_DEMO and request.method not in {"GET", "HEAD", "OPTIONS"}:
             return JsonResponse({"error": "public_demo_read_only"}, status=403)
         if request.path == "/api/v1/documents" and request.method == "POST":
             try:

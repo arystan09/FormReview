@@ -1,0 +1,10 @@
+{
+  "schema_version": "published-synthetic-v1",
+  "snapshots": [
+    {
+      "slug": "alder-replay",
+      "file": "alder-replay.json",
+      "sha256": "af69c1aaf12caad944c087ca4fc1d797584efc4583ee03a12d63dfb971c2e34a"
+    }
+  ]
+}

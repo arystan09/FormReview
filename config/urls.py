@@ -1,17 +1,19 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
-from django.views.generic import RedirectView
 
 from accounts.views import select_workspace
 from documents import api
 from extraction import api as extraction_api
 from extraction import live_api
-from formreview.views import liveness
+from formreview.demo import demo
+from formreview.views import home, liveness
 from operations.metrics import metrics
 from reviews import api as reviews_api
 from reviews import assets
 
 urlpatterns = [
+    path("demo", demo),
+    path("demo/<slug:slug>", demo),
     path("metrics", metrics),
     path("static/reviews/review.js", assets.javascript),
     path("static/reviews/review.css", assets.stylesheet),
@@ -27,7 +29,7 @@ urlpatterns = [
     path("api/v1/extractions/<uuid:run_id>", extraction_api.extraction_json),
     path("extractions/<uuid:run_id>", extraction_api.preview),
     path("drafts/<uuid:draft_id>", reviews_api.edit),
-    path("", RedirectView.as_view(url="/accounts/workspaces")),
+    path("", home),
     path("health/live", liveness, name="health-live"),
     path("health/ready", api.readiness, name="health-ready"),
     path("accounts/login", auth_views.LoginView.as_view(), name="login"),

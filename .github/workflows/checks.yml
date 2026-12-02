@@ -1,5 +1,5 @@
 name: Checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_call]
 permissions:
   contents: read
 jobs:
@@ -22,6 +22,11 @@ jobs:
         with:
           version: "0.13.9"
           python-version: "3.12"
+      - name: Install recovery tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18 age
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
       - run: uv sync --frozen --all-groups
       - run: uv run python manage.py check
       - run: uv run python manage.py help
@@ -52,3 +57,13 @@ jobs:
       - run: docker compose config --quiet
       - run: docker build -t formreview:local .
       - run: uv run python scripts/check_container.py
+      - name: Validate production Compose syntax with synthetic placeholders
+        run: |
+          export SECRETS_DIR="$(mktemp -d)"
+          touch "$SECRETS_DIR/db_owner_password" "$SECRETS_DIR/db_reader_password" "$SECRETS_DIR/django_secret_key"
+          export FORMREVIEW_IMAGE="formreview@sha256:$(printf '0%.0s' {1..64})"
+          export POSTGRES_IMAGE="postgres@sha256:$(printf '0%.0s' {1..64})"
+          export CADDY_IMAGE="caddy@sha256:$(printf '0%.0s' {1..64})"
+          export DEMO_DOMAIN="synthetic.example.test"
+          docker compose -f deploy/compose.production.yaml config --quiet
+          docker compose -f deploy/compose.production.yaml -f deploy/compose.bootstrap.yaml config --quiet

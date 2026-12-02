@@ -1,0 +1,5 @@
+services:
+  web:
+    entrypoint: [python, /app/deploy/bootstrap.py]
+    command: [--initialize-private-database]
+    secrets: [django_secret_key, db_reader_password, db_owner_password]

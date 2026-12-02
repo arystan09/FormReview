@@ -138,6 +138,8 @@ def admit(
 
 
 def process_live_once() -> bool:
+    if settings.PUBLIC_DEMO:
+        return False
     # Commit the submitted marker before any network operation. There is no lease/retry path.
     with transaction.atomic():
         policy = LiveAllowance.objects.select_for_update().filter(pk=1).first()

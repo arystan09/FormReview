@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "formreview.public_demo.PublicDemoBoundary",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -125,3 +126,11 @@ LOGGING = {
 }
 
 PUBLIC_DEMO = os.environ.get("FORMREVIEW_PUBLIC_DEMO", "0") == "1"
+
+if PUBLIC_DEMO and os.environ.get("FORMREVIEW_OPENAI_API_KEY"):
+    raise ImproperlyConfigured("Public demo must not have a model key.")
+# Only enable behind the private Caddy network; web has no published host port.
+if os.environ.get("FORMREVIEW_TRUST_PROXY") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"

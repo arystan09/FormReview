@@ -1,0 +1,29 @@
+name: Prepare release artifact
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/checks.yml
+  image:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t formreview:release .
+      - name: Save tested release and real attribution
+        env:
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir release
+          docker save formreview:release -o release/formreview.tar
+          docker image inspect formreview:release --format '{{.Id}}' > release/image-id.txt
+          sha256sum release/formreview.tar > release/archive.sha256
+          printf '%s\n' "$GITHUB_SHA" > release/source-commit.txt
+          printf '%s\n' "$RUN_URL" > release/ci-run.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-local-image
+          path: release/
+          retention-days: 7
