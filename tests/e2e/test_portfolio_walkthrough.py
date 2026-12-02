@@ -37,7 +37,8 @@ def test_portfolio_walkthrough(browser_seed, live_server):
                 const banner = document.createElement('div'); banner.id = 'recording-caption';
                 banner.textContent = 'SYNTHETIC REPLAY · AUTOMATED UI WALKTHROUGH — ' + text;
                 banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;padding:16px;'
-                    + 'background:#102e36;color:white;font:18px system-ui;z-index:99999';
+                    + 'background:#102e36;color:white;font:18px system-ui;z-index:99999;'
+                    + 'pointer-events:none';
                 document.body.appendChild(banner);
             }""",
                 text,
