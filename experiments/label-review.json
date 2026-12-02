@@ -1,0 +1,11 @@
+{
+  "schema_version": "formreview-label-review-v1",
+  "status": "pending_owner_review",
+  "reviewer": null,
+  "confirmed_at": null,
+  "reviewed_case_ids": [],
+  "disagreements": [],
+  "resolved_corrections": [],
+  "checklist": "docs/evaluation.md#human-label-review-checklist--pending",
+  "notice": "Automatic schema/hash/span/split checks are not independent human review. No owner confirmation supplied; gold remains provisional and unchanged."
+}

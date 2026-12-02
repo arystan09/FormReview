@@ -1,0 +1,9 @@
+{
+  "mode": "synthetic-replay",
+  "actor": "automated-browser-test",
+  "actual_human_review": false,
+  "live_provider_calls": 0,
+  "target_duration_seconds": 150,
+  "elapsed_capture_seconds": 153.871,
+  "notice": "Real localhost UI and worker; not hosted HTTPS or an owner approval claim."
+}

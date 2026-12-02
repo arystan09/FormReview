@@ -9,7 +9,10 @@ Stage 5 adds the grouped public synthetic dataset and offline baseline/replay sc
 Stage 6 adds side-by-side evidence review, partial saves and explicit draft selection.
 Stage 7 adds bounded lease recovery, dispatch uncertainty and authority-boundary checks.
 Stage 8 adds private bounded telemetry, comparable config reports and local measurement.
-Stages 9–10 are not implemented here. Actual paid verification remains a required
+Stage 9 adds local read-only deployment/recovery tooling; external gates are pending.
+Stage 10 adds the offline final study and recorded walkthrough; live/owner-review gates
+remain pending. Earlier stage-specific stop instructions below are historical scope
+boundaries; stage 10 is the current authorized final scope. Actual paid verification is a required
 gate until owner credentials and explicit spending authorization are supplied.
 No approved design/roadmap files were supplied at initialization. Do not invent
 implementation history or fill in a replacement roadmap. Obtain the approved
@@ -62,7 +65,7 @@ Use focused typed modules. Verification: `make install`, `make check`,
 `uv run pytest --collect-only`, `uv run python manage.py help`,
 `make container-check`. Missing Docker or remote CI is a pending gate, never a pass.
 Stop after reporting acceptance evidence and suggesting the intended commit:
-`measure extraction quality cost and review behavior`.
+`publish live extraction study and product walkthrough`.
 
 Stage 2 checks additionally require PostgreSQL 18 with UTF-8 encoding:
 `make integration`. Tests create/drop a dedicated test database; never point them
@@ -157,3 +160,16 @@ publish or transfer externally. Local tests do not establish HTTPS/off-VM/remote
 acceptance. Record actual remote CI and registry digest only after user publication.
 Stage 9 supersedes the earlier stage stop instructions; exactly 10 stages remain.
 No stage 10 work. Intended commit: deploy review demo and verify source recovery.
+
+Stage 10 is now the sole authorized final stage (exactly 10 total). Read
+`docs/experiment.md`, `docs/walkthrough.md`, `docs/development.md` and the existing
+operations gates. Preserve the stage-8 full config freezes and original gold. The
+final offline study runs the frozen regex on 18 held-out cases; it must retain the
+negative results and all 72 planned live slots as unattempted until real authorized
+execution exists. No current live evaluate CLI or owner label-review confirmation
+is claimed. Changing labels/prompts after test output invalidates the comparison.
+Automated browser approval in a synthetic recording is not human owner review.
+Record actual media duration, artifact/source/config hashes and test results. No
+live spending/hosting/publication/license grant is authorized here. Existing external
+and independent review gates remain pending. No eleventh stage. Stop after the
+completion report; intended commit: publish live extraction study and product walkthrough.

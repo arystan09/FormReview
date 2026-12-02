@@ -1,12 +1,27 @@
 # FormReview
 
-Stage 8 of exactly **10 mandatory stages** adds private bounded measurements,
-compatible offline config comparisons and repeatable local latency/branch checks.
+Stage **10 of exactly 10**: local replay/review software and offline study artifacts
+are implemented; final acceptance is **incomplete**. No actual live study, owner
+gold-label review, hosted HTTPS, remote CI/registry digest or off-VM restore is claimed.
+The frozen held-out regex baseline completed 18 cases with **0/18 all-five correctness**;
+all **72 live slots are unattempted**. These are small public synthetic data with
+provisional labels, not customer accuracy. No prompt/gold tuning followed test results.
+
+Start with the [captioned walkthrough](docs/walkthrough.md), [auditable experiment](docs/experiment.md),
+[four architecture decisions](docs/architecture.md), [API examples](docs/api-examples.md),
+[development checks](docs/development.md), [operations](docs/operations.md),
+[licenses/provenance](docs/licenses.md) and [evidence-bounded CV wording](docs/cv.md).
+Implementation, fixtures, tests and docs were developed with Codex assistance.
+
+
+Implemented measurements include private bounded metrics, compatible offline config
+comparisons and repeatable local latency/branch checks.
 The existing stage-4 product provides human decisions, atomic approval,
 immutable records/exports and an explicitly enabled live adapter. The keyless
 replay workflow is available locally. Full stage-4 acceptance still requires an
 actual authorized live extraction; replay and mocked transport are not live evidence.
-Paid mode defaults disabled. Stages 9–10 are not implemented. The offline labelled-line baseline is separate
+Paid mode defaults disabled. Stage 9 local deployment/recovery tooling is present,
+with external gates pending. The offline labelled-line baseline is separate
 from replay and live inference.
 
 ## Evidence review
@@ -24,7 +39,7 @@ Migrate before starting web/worker; existing records/receipts remain attributabl
 See [evaluation rules and human-review checklist](docs/evaluation.md). The benchmark
 contains 48 supported documents in 16 whole families (30 dev / 18 test). Gold review
 is pending; no actual live benchmark or generalization claim. Configs are frozen;
-test data is validated without extracting test outputs.
+stage 10 additionally measures the unchanged regex on test data; live test outputs remain unavailable.
 
 ```sh
 uv run python manage.py evaluate --dataset datasets/test/manifest.json --validate-only

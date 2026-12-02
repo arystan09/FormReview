@@ -1,0 +1,20 @@
+{
+  "schema_version": "formreview-portfolio-artifacts-v1",
+  "sha256": {
+    "docs/media/03-decisions.png": "576ab99010c002bbb1e95d5d8d8fbcc0b2cc6d7f22ed14c52427d85264420ca9",
+    "docs/media/01-source.png": "0a31c8911abcbb8bbede56e5e1cace8d8010029f533dc3e6b7552f027461adcf",
+    "docs/media/02-evidence.png": "d2bb4af6129e34e438549c75d6a75b8606145e96fad225e6e219063bedbafd44",
+    "docs/media/05-record.png": "96381d53e8b60ac64c79329ff81a3f46a2898c2cccca1de56bdd7e0574ddd77a",
+    "docs/media/capture.json": "9f42f69e9a7824c4cfb9d362a2832397314e27b1455e7202fa905e18ce4e508d",
+    "docs/media/walkthrough.webm": "9fe7388a778143c288e7807580fa9d85aa75c6efc4282b48cd24b76a7773eed8",
+    "docs/media/04-confirmation.png": "fd313aa909ed963f6cc76e2b01f3cdc6e9cb06a0aa98eea092d8da5bd2e8fba1",
+    "experiments/study-v1.json": "13a380b3310de3494a4951a12fb71956efdea7d8cd011114fb3febf5c2183242",
+    "experiments/configs.json": "62d0beaa535cbf567eb767ffe45910e8c50223a0daa599cdacf04c9c5f80acdb",
+    "experiments/label-review.json": "116ccce853efcd0d36f447773efda529e525e24220cb24fc691654b418b82e8d"
+  },
+  "video_duration_seconds": 150.0,
+  "video_probe": "FFmpeg reports Duration 00:02:30.00; VP9 1280x900, 25fps",
+  "publication_status": "local_only_not_published",
+  "actual_human_review": false,
+  "live_provider_calls": 0
+}

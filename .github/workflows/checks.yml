@@ -47,6 +47,7 @@ jobs:
       - run: uv run python scripts/check_core_coverage.py work/coverage.json
       - run: uv run python scripts/demo_smoke.py
       - run: uv run python manage.py configure_live --help
+      - run: uv run python scripts/prepare_study.py --audit experiments/study-v1.json
       - run: uv run python manage.py evaluate --help
       - run: uv run python manage.py evaluate --dataset datasets/test/manifest.json --validate-only
       - run: uv run python manage.py evaluate --dataset datasets/dev/manifest.json --provider baseline --output work/ci-baseline.json
