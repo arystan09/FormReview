@@ -1,28 +1,22 @@
 # FormReview
 
-Stage **10 of exactly 10**: local replay/review software and offline study artifacts
-are implemented; final acceptance is **incomplete**. No actual live study, owner
-gold-label review, hosted HTTPS, remote CI/registry digest or off-VM restore is claimed.
-The frozen held-out regex baseline completed 18 cases with **0/18 all-five correctness**;
-all **72 live slots are unattempted**. These are small public synthetic data with
-provisional labels, not customer accuracy. No prompt/gold tuning followed test results.
+FormReview is a Django and PostgreSQL prototype for turning supplier documents into **reviewed, traceable records**. A background worker parses TXT or digital PDF files. A reviewer can inspect each proposed field beside its source quote, fix or mark missing values, then explicitly approve and export the record.
 
-Start with the [captioned walkthrough](docs/walkthrough.md), [auditable experiment](docs/experiment.md),
-[four architecture decisions](docs/architecture.md), [API examples](docs/api-examples.md),
-[development checks](docs/development.md), [operations](docs/operations.md),
-[licenses/provenance](docs/licenses.md) and [evidence-bounded CV wording](docs/cv.md).
-Implementation, fixtures, tests and docs were developed with Codex assistance.
+[Watch the captioned walkthrough](docs/walkthrough.md) · [Run the local demo without an API key](#try-it-without-an-api-key) · [Architecture decisions](docs/architecture.md) · [API examples](docs/api-examples.md)
 
+[![FormReview displays extracted fields alongside evidence from a synthetic document](docs/media/02-evidence.png)](docs/walkthrough.md)
 
-Implemented measurements include private bounded metrics, compatible offline config
-comparisons and repeatable local latency/branch checks.
-The existing stage-4 product provides human decisions, atomic approval,
-immutable records/exports and an explicitly enabled live adapter. The keyless
-replay workflow is available locally. Full stage-4 acceptance still requires an
-actual authorized live extraction; replay and mocked transport are not live evidence.
-Paid mode defaults disabled. Stage 9 local deployment/recovery tooling is present,
-with external gates pending. The offline labelled-line baseline is separate
-from replay and live inference.
+- **Review:** Each decision is tied to a source version. Reviewers can accept supported candidates or enter a correction with provenance.
+- **Backend:** Django, PostgreSQL and a separate worker; versioned drafts, atomic idempotent approval and immutable records.
+- **Verification:** [GitHub Actions passed on the base revision](https://github.com/arystan09/FormReview/actions/runs/46985233338), including PostgreSQL integration, Chromium end-to-end and container smoke tests.
+
+**What the demo proves:** The browser walkthrough exercises the local application with synthetic inputs and prerecorded replay responses. It is not a live model evaluation, a customer accuracy result or a hosted deployment. The [offline experiment](docs/experiment.md) records the regex baseline and the still-unrun live study. Implementation, fixtures, tests and docs were developed with Codex assistance.
+
+## Try it without an API key
+
+Follow [Run locally](#run-locally) to start the web app and worker. Upload the bundled synthetic `datasets/dev/01_complete.txt`, run **synthetic replay**, review the evidence and export an approved record. See [the full replay steps](#keyless-replay-walkthrough) for the suggested corrections and expected flags.
+
+[Development checks](docs/development.md) · [Operations](docs/operations.md) · [Licenses and provenance](docs/licenses.md) · [CV wording](docs/cv.md)
 
 ## Evidence review
 
@@ -393,7 +387,7 @@ The recovery test invokes the real restore CLI and checks source, row and approv
 hashes after decrypting into a fresh database. Public browser tests restart real
 Gunicorn; this does not prove external HTTPS or Docker behavior.
 
-The owner has no authorized hosting/domain/backup destination. Deployment, external
-HTTPS, off-VM delivery, remote CI run and registry digest are **pending**, not implied
-by these files. Exactly 10 stages remain; stage 10 is not implemented. No paid calls,
+External hosting, HTTPS, off-VM delivery and a registry digest remain **unverified**.
+The [successful Checks run](https://github.com/arystan09/FormReview/actions/runs/46985233338)
+verifies the test workflow on its commit, not a hosted or registry release. No paid calls,
 automatic commit/push or resource creation are part of these commands.
